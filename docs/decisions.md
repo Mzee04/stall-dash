@@ -42,7 +42,7 @@ Short log of choices made while building, with where each fact came from.
   `["session_token_v2", target_program, session_signer, authority]` (V1 uses "session_token"), max validity 7 days. `create_session_v2` needs the
   session key and the authority (burner) to sign; the fee payer can be the sponsor. The client builds this instruction by hand
   (`scripts/lib/session.ts`, from the crate source) instead of pulling in gum-sdk, which depends on the older `@coral-xyz/anchor` 0.30.
-- Spike (`scripts/spike-session.ts`), two devnet runs on 17 Dec, logs in `traces/m0-spike-run1.log` and `traces/m0-spike-run2.log`:
+- Spike (`scripts/spike-session.ts` and the spike program, both as of commit `e0ec404`; M1 replaced them), two devnet runs on 17 Dec, logs in `traces/m0-spike-run1.log` and `traces/m0-spike-run2.log`:
   - the sponsor paid setup and the session token; burner and session key held 0 SOL throughout;
   - the run delegated to devnet-us (base owner became the Delegation Program);
   - session-signed ER moves passed with A and with B, the session key acting as the 0-SOL fee payer;
@@ -56,3 +56,81 @@ Short log of choices made while building, with where each fact came from.
 ### Devnet SOL
 - The public faucet (api.devnet.solana.com) rate-limited on the first request. `solana airdrop` through
   https://rpc.magicblock.app/devnet gave 5 SOL to the deployer and 2 SOL to the sponsor, then also rate-limited.
+
+## M1, Thu 17 Dec 2026 (evening, started on request)
+
+### Program layout
+`programs/stall-dash/src/`: `lib.rs` (instructions), `contexts.rs`, `vrf.rs` (request and callback contexts), `state.rs` (accounts),
+`market.rs` (prices, demand, crowd from the seed), `game.rs` (move rules), `log.rs` (2-byte move log), `errors.rs`.
+`shared/game.ts` is the same market and rules in TypeScript for scripts and the web app; `scripts/e2e.ts` checks it against the chain.
+
+### Choices
+- **Days are UTC**, written yyyymmdd (`20261218`). A Day can be created for today or tomorrow only; a Run only for today. The day rolls at 01:00 WAT.
+- **The market comes from the 32-byte seed only**: prices `2 + (seed[i] mod 7)` (brief), demand weight per dish `1 + (seed[6+d] mod 9)`,
+  crowd size `40 + (seed[12] mod 21)` customers, and each customer's dish drawn by weight from a splitmix64 stream keyed by `seed[16..24]`.
+  Everyone on a day gets the same prices and the same queue of customers. A skip uses up a customer, so the crowd is a real limit.
+- **Plates are bitmasks.** Adding an ingredient takes it from stock at once; a serve needs the plate to equal the ticket's recipe exactly;
+  bin throws the plate away (stock is lost).
+- **Every move carries `seq`** (the run's move count before the move) and the program requires `seq == move_count`. Moves therefore apply in
+  the player's order, and two identical taps are still two different transactions (otherwise the second could be dropped as a duplicate
+  when both use the same blockhash).
+- **Move log time comes from ER slots, not the client.** Each move stores the slot gap since the previous move, converted to 1/10 s at
+  10 ms per slot. Measured on 17 Dec: devnet-us advanced 9.9 to 10.1 ms per slot over 5 samples of 2.6 to 2.9 s (`getSlot`), and its block
+  time matched the wall clock. The 60 s limit itself is checked with the ER clock's unix time in whole seconds (brief section 12).
+- **The log holds 200 moves** (brief). A move past 200 is rejected (`LogFull`), so the log can always replay the run.
+- **VRF**: request from Solana with `DEFAULT_QUEUE`; the day number goes in `callback_args`; the callback (`#[vrf_callback]`, scoped VRF
+  identity signer) ignores a day that is already seeded or was never requested. Retry after 600 s, at most 4 requests (1 + 3 retries).
+- **Fallback**: allowed 120 s after the last VRF request (or after the day was created, if nobody requested). It reuses the latest earlier
+  VRF day that Config remembers (a ring of 8), or the fixed published seed `STALL-DASH-FIXED-FALLBACK-SEED-1` (32 ASCII bytes) if there is none.
+  The Day records `seed_source` (1 VRF, 2 fallback) and `fallback_from`, and each Run copies `seed_source`, so fallback runs stay apart.
+- **Settle** is allowed 60 s after open (ER clock), or 600 s after creation for a run that was never opened. Profit is always
+  revenue - stock cost. Settle writes the account before calling `commit_and_undelegate` (`exit` first, as MagicBlock's counter example does).
+- **Delegation** needs the player's signature and a fresh run (phase Buying, no moves), so nobody can re-delegate a finished run and block its
+  base-layer finish.
+- **Game errors start at 7000** (`#[error_code(offset = 7000)]`), so they never share a code with the session-keys errors (6000 to 6003).
+- **Admin** is the deployer key (hard-coded in `contexts.rs`), so nobody can front-run `init_config`.
+- **STALL mint** is created in `init_config` now (PDA `["mint"]`, 0 decimals, mint authority = Config PDA) so the Config layout is final;
+  minting starts in M3.
+- **`opt-level = "s"`**: the program went from 310,192 bytes (spike) to 486,064 bytes at `opt-level` 3 and 429,800 bytes at `"s"`.
+  An upgrade must hold the whole new program in a buffer while the program account grows, and the faucets were rate-limited, so the
+  smaller build was the one that fit the deployer's 4.19 SOL. Upgrade signature
+  `33pqXwDQAgtus7U6pvp7Avk2N3aoDTDyDbN62uh4JLDWueN5kYFuCnACiu3MV5EugCpXKKC2wPa9AmgoeX4vZ2jn`; the deployer went from 4.196 to 3.885 SOL
+  and the program data account now holds 1.107 SOL.
+
+### M1 devnet evidence (17 Dec, 21:31 to 21:45 UTC)
+`scripts/e2e.ts` played full shifts on devnet. Logs: `traces/m1-e2e-run1.log`, `m1-e2e-run2.log`, `m1-e2e-run3.log` (all passed).
+Two attempts in between died on this Mac's connection to devnet-us (`fetch failed` from the RPC, no program error); their logs are kept
+as `m1-e2e-run2-network-error.log` and `m1-e2e-run2b-network-error.log`. After them the script retries polls through RPC errors, and the ER
+sender checks the signature's status and resends the same signed transaction when a send gets no reply.
+The two runs those attempts left on the ER were closed with `scripts/settle-run.ts` (`traces/m1-settle-stranded-runs.log`): one opened run
+after its 60 s, and one never-opened run through the 600 s abandon rule.
+
+Run 1 signatures (Explorer links in the log):
+- `init_config` + STALL mint: `yLKsEmSrofFE2GEK9TzGC98tZHsjNWxAtn1VLx2HSQVmRkZ1f3vRFqoZ4TBELVJcj8AuNcTHELCBn6vnQ2qMkcA`
+  (Config `6SMFewfHf2Xa6SqHWT2K7axZ42oATj9XqLttzrSmQ2Ui`, mint `FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3`)
+- VRF request (day 20261217): `4bvF43nNqF1V3PNNua7a56QBUMsRjTeZrb2AkqwPuWb6MVyDQ99FgsR1NtbpLysQSY5JEeBzmpy5a6wzqUPjK391`
+- VRF callback `seed_day`, 1.1 s later: `2t6thKX264sKQwmsBeqyX4EZNfLgpmco9coF2LQsvGucwCtsvNThcfRSH7vm1192qB9GTxxzHUbojU4N9Zea9LgT`
+- setup (session token + Stall + Run + RunLog): `2RgZNGaCuyCAxn7hUKuXLGA2jcdwTkYq8fP4Sv7vihX5nN2JJwrZEfQhqpUg4nBdTV3bwk4YznfNxdGeq7vz8Kvs`
+- delegate Run + RunLog: `2gGG1TkbGpTwGn7ga3TM9MAukkeBmCrSeXWtfbZ1haScTfUdsfunGUiMfMNTHuFoEbebQXwRbaoKUi6SAo3hRxpn`
+- `open_stall` (ER): `2DCED2BmScZYvM8TwTcCatdNAxHyas6N1uqLufWmrrMrYtQZjCz1PQWS9v8epiXpJpoujh3oPCvj24uCFapR6ekk`
+- `settle` (ER): `34Qx2i4x33cfV6DBguoVKHAqaiXCEf1zwHiWGaLDGNcWHajLEUhiQUL7rXEUBr2dCqSJixUDyTeg3LudQ7zakPsr`
+- commit on Solana: `Dv2Nc86sdrBgMqN8QTLM13dVuapMzHY9MagvaqiguAnDZ4iiBJ6fEbSg5UWeCX2anQD8QYRBT2mvd5XBMELMg1U`
+
+What every passing run showed: the market derived by `shared/game.ts` equals the program's; Run and RunLog owned by the Delegation
+Program after delegation; 104 accepted ER moves (37 buys, open, 66 serving moves); five deliberate bad moves rejected and recorded on the ER
+(`OverBudget` 7013, `ShiftNotOver` 7016, `NotYourRun` 7027, `WrongPlate` 7022, `ShiftOver` 7015); the committed Run on Solana has
+revenue 126, stock cost 100, profit 26; and replaying the committed 104-move log in TypeScript gives the same result. All three runs played
+the same day with the same scripted player, so the same result is expected.
+
+| Run | ER reply p50 / p95 (n=104) | Run back on Solana after settle |
+|---|---|---|
+| 1 | 355 / 1,931 ms | 9.3 s |
+| 2 | 392 / 1,982 ms | 4.3 s |
+| 3 | 255 / 756 ms | 16.9 s |
+
+Times are send to the ER's executed reply, from this Mac in Lagos to devnet-us, one move at a time (the browser will pipeline moves).
+The log's slot-based gaps for run 1 add up to 79.4 s for about 22 s of buying plus the 57 s of serving, which agrees with 10 ms slots.
+
+Costs: the sponsor went from 1.9906 to 1.9405 SOL over five setups (one also created the Day and paid the VRF request), about 0.0094 SOL
+per shift for rent of Stall, Run, RunLog and the session token plus delegation. At that rate 1.94 SOL covers about 200 shifts.
+`init_config` cost the deployer 0.0014 SOL.

@@ -1,0 +1,44 @@
+# Stall Dash devnet e2e, 2026-12-17T21:35:06.772Z
+base RPC https://api.devnet.solana.com
+ER RPC   https://devnet-us.magicblock.app (validator MUS3hc9TCw4cGC12vHNoYcCGzJG1txjgQLZWVoeNHNd)
+program  8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG  https://explorer.solana.com/address/8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG?cluster=devnet
+sponsor  HxiXvT7esZowPAPYmpeFJWr1dNqRwUCQ1HqaHQ4xRZYA  1.969467685 SOL
+day      20261217 (UTC)
+
+[21:35:08] 1 Config 6SMFewfHf2Xa6SqHWT2K7axZ42oATj9XqLttzrSmQ2Ui, STALL mint FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3
+    VRF callback (seed_day): https://explorer.solana.com/tx/2t6thKX264sKQwmsBeqyX4EZNfLgpmco9coF2LQsvGucwCtsvNThcfRSH7vm1192qB9GTxxzHUbojU4N9Zea9LgT?cluster=devnet
+    VRF request: https://explorer.solana.com/tx/4bvF43nNqF1V3PNNua7a56QBUMsRjTeZrb2AkqwPuWb6MVyDQ99FgsR1NtbpLysQSY5JEeBzmpy5a6wzqUPjK391?cluster=devnet
+    Day 6kCxnAGe1p9nNBTxmQKpnZbLC3TPoGHVNcPPPafuMFfz  https://explorer.solana.com/address/6kCxnAGe1p9nNBTxmQKpnZbLC3TPoGHVNcPPPafuMFfz?cluster=devnet
+
+    Today's market, day 20261217: seed source VRF
+    prices:  Noodles 8 | Chili 7 | Skewer 7 | Tea 2 | Rice 2 | Greens 4
+    crowd wants: Tea (8), Night-market combo (8), Skewer plate (6); crowd 44 customers
+    OK   shared/game.ts derives the same prices, demand and crowd size as the program
+
+[21:36:10] 3 burner 6bCi9eGsk1jJNXUBvLCWd2TtQW7Y7HRrTfzGmayAntRW, session key Bs7eev16Ekqvmi1d72r77i914DMRd1Y5rUXdvKEKAvbG (0 SOL each)
+    Run AQdbta4TPe3SmUrKNCYSGUJEshQ6Ko92RVFuBjJjG5vN  RunLog 6GxSWyCcn8Y3kJNtV1dQuLDApA3MYKVtXs16doQE9D3h  SessionTokenV2 231xGWzpqnHyerbEWiq3kBandW8LixXQ1A29YbxQTgi9
+[21:36:14] 4a create_session_v2 + create_run (base, sponsor pays)
+    https://explorer.solana.com/tx/5Gr8KCf3tw2stmk7iqy5tZqpdxmMjvr3D2FGf9SkEpTqazjqJPYxQytmKEK4gpoQc9yw5xb1VzWGgwYcg5fVpNfX?cluster=devnet
+[21:36:16] 4b delegate_run: Run + RunLog to devnet-us (base)
+    https://explorer.solana.com/tx/3jiGdzVqt1cX4EMQEPQEm37n94SeyVYqshbhjvecvdogwFzXbXWnCPwkBYuCRHHij4q5SBx4g7tUzjZmkeX3uoDH?cluster=devnet
+    OK   5 Run and RunLog owned by the Delegation Program on Solana
+    ER serves the run after 2.1 s
+
+[21:36:18] 6 buying the suggested basket on the ER: Noodles 0, Chili 2, Skewer 2, Tea 17, Rice 13, Greens 3
+    first ER move: https://explorer.solana.com/tx/4q56M9yZuebabcAsengvQvG3YWwuYYdgxsyuZqP5EVGZXf5TgjXeY7yKxcWnuKvrybxfsy5UwX8Z72uXWt49QJVN?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+    bought 37 units for 100 of 100 coins in 37 moves
+    OK   buy over budget (Noodles at 8): rejected with 7013 OverBudget
+         https://explorer.solana.com/tx/bFixz6JZWUq5mDbrp86Ufjw54FLmxvbMs6ahxBir3FVrp4M5oH71FkWna14UNjNXkKCVFBFV9Pu1xpnAMy8LY4S?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+[21:36:39] 6 open_stall (ER)  260 ms
+    https://explorer.solana.com/tx/5AmTSKaKr9mzxuD3kHmqTiVgRhWSiVFNRodRGV4dLsP2yAwx65H2PZaEXfufqTeJguLrQER58wtLT6ue4jjA3N9f?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+    OK   first three tickets match shared/game.ts: Chili noodles, Rice bowl, Noodle bowl
+    OK   settle before 60 s: rejected with 7016 ShiftNotOver
+         https://explorer.solana.com/tx/67pcKWnq9pfCMSMQ1GqKoodzrDwehVxTPWfxuPW7yeqobAYKJSS4C1tDAd65UNW7kmqTYaEQKjYfcxrbipkdP4Hf?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+    OK   move signed by a stranger's key (no session token): rejected with 7027 NotYourRun
+         https://explorer.solana.com/tx/2Yx8byT2958rG9WmSWxJvd2Yck8CrHXmv84WNTki45Phm6novACz9iaMkzecWXEFDfga7uQkJrqdeFujPUCtKdLF?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+
+[21:36:43] 7 serving until the ER clock reaches 1797543459 (opened at 1797543399)
+    OK   serve with an empty plate: rejected with 7022 WrongPlate
+         https://explorer.solana.com/tx/26LkKUdSWe2YQKw7TxcnrGyRGj68fDpZnet42rpokBEH4VJmPGhT4iP4LsZiZH1A1PxDxcRCVQrDn2XvMyjE2spW?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+
+E2E FAILED: failed to get recent blockhash: TypeError: fetch failed

@@ -8,7 +8,12 @@ Solana Blitz v11 entry (MagicBlock, theme "Play the Market"). Devnet only.
 
 ## Status
 
-Work in progress. M0 (setup and session-key spike) is done: the program is deployed on devnet and a session key signed ER moves on devnet-us ([docs/decisions.md](docs/decisions.md), [traces/](traces/)). The game, live link, video and judging map come in later milestones.
+Work in progress.
+- **M0** (setup, session-key spike): done.
+- **M1** (program core): done. `scripts/e2e.ts` plays a full 60-second shift on devnet: VRF day seed, setup, delegation to the ER,
+  session-key moves on the ER, rejected cheats, settle with commit and undelegate, and a replay check of the committed move log.
+  Evidence: [docs/decisions.md](docs/decisions.md), [traces/](traces/).
+- Next: M2 web UI and Vercel deploy, then M3 STALL mint, `verify_run`, leaderboard, Verify and "Try to break it" panels.
 
 ## Stack (pinned)
 
@@ -28,7 +33,16 @@ Why these versions: [docs/decisions.md](docs/decisions.md).
 
 ```bash
 npm install
-anchor build              # SBPF v3
+anchor build              # SBPF v3, size-optimized
+cargo test -p stall-dash  # Rust unit tests (rules, market, log)
 ./scripts/deploy.sh       # needs Agave CLI 4.0.0 in .toolchain/agave (see docs/decisions.md)
 ./scripts/doctor.sh
+```
+
+## Devnet scripts
+
+```bash
+npx ts-node scripts/e2e.ts              # one real shift end to end, prints Explorer links
+npx ts-node scripts/day-seed.ts         # today's VRF seed (or the visible fallback)
+npx ts-node scripts/settle-run.ts <run> # settle a run whose time is up (anyone can)
 ```

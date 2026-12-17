@@ -1,0 +1,92 @@
+# Stall Dash devnet e2e, 2026-12-17T21:38:45.747Z
+base RPC https://api.devnet.solana.com
+ER RPC   https://devnet-us.magicblock.app (validator MUS3hc9TCw4cGC12vHNoYcCGzJG1txjgQLZWVoeNHNd)
+program  8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG  https://explorer.solana.com/address/8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG?cluster=devnet
+sponsor  HxiXvT7esZowPAPYmpeFJWr1dNqRwUCQ1HqaHQ4xRZYA  1.959698635 SOL
+day      20261217 (UTC)
+
+[21:38:48] 1 Config 6SMFewfHf2Xa6SqHWT2K7axZ42oATj9XqLttzrSmQ2Ui, STALL mint FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3
+    VRF callback (seed_day): https://explorer.solana.com/tx/2t6thKX264sKQwmsBeqyX4EZNfLgpmco9coF2LQsvGucwCtsvNThcfRSH7vm1192qB9GTxxzHUbojU4N9Zea9LgT?cluster=devnet
+Server responded with 429 Too Many Requests.  Retrying after 500ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 1000ms delay...
+    VRF request: https://explorer.solana.com/tx/4bvF43nNqF1V3PNNua7a56QBUMsRjTeZrb2AkqwPuWb6MVyDQ99FgsR1NtbpLysQSY5JEeBzmpy5a6wzqUPjK391?cluster=devnet
+    Day 6kCxnAGe1p9nNBTxmQKpnZbLC3TPoGHVNcPPPafuMFfz  https://explorer.solana.com/address/6kCxnAGe1p9nNBTxmQKpnZbLC3TPoGHVNcPPPafuMFfz?cluster=devnet
+
+    Today's market, day 20261217: seed source VRF
+    prices:  Noodles 8 | Chili 7 | Skewer 7 | Tea 2 | Rice 2 | Greens 4
+    crowd wants: Tea (8), Night-market combo (8), Skewer plate (6); crowd 44 customers
+    OK   shared/game.ts derives the same prices, demand and crowd size as the program
+
+[21:39:03] 3 burner 2387LC9rwSHFQTBD5vmuXAsz7rPtyciTJWAD2vXtcAyC, session key 99biZ7tjQ5TvQgfSfAwNEAWnTzBjWKh2GA89YaHVhVQ3 (0 SOL each)
+    Run ArgR5dq4yGkgqrZ9NfmgHccSk63Gx3Pbs4X1Z67Ddaru  RunLog AN1BFXVGspvFxwqauo63Do1v5AojTMwTDcCjnA6XuYsA  SessionTokenV2 BbqnDQrsExjr19vSFKY7h9a4GWW4fzwJRq4i7E8TcVJJ
+[21:39:04] 4a create_session_v2 + create_run (base, sponsor pays)
+    https://explorer.solana.com/tx/27sFwiJU9TSY2h6kjNYHdLurYgSD5MMCCKA1y2mZYBEr8oyhTFMKSZnkxGcDKQNaZPYPugrw4YKw3o9ApgnBVJnE?cluster=devnet
+[21:39:06] 4b delegate_run: Run + RunLog to devnet-us (base)
+    https://explorer.solana.com/tx/5CrRTJSvpu5foUJ8wfQLLovMFRZQ4MYc5JtE47y7r2BQ35KBSr7JqA7g4Rtebic6VXEHX8CPbgDYeS5TLrFXPo4R?cluster=devnet
+    OK   5 Run and RunLog owned by the Delegation Program on Solana
+    ER serves the run after 2.5 s
+
+[21:39:10] 6 buying the suggested basket on the ER: Noodles 0, Chili 2, Skewer 2, Tea 17, Rice 13, Greens 3
+    first ER move: https://explorer.solana.com/tx/2ZeD47DXAXb6RZ7whhcMArvm2CLJfAtAV5XQzFUJqmEqP8HhHw7r9gbeU4PRhipJSTnMZQnxGPKC63gM2wKrHQJZ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+    bought 37 units for 100 of 100 coins in 37 moves
+    OK   buy over budget (Noodles at 8): rejected with 7013 OverBudget
+         https://explorer.solana.com/tx/3DAxMudHRz91DTa6Cqd4i6LkkqfAGS5KMbE6Yrh4TfoYQYmwU3uwHSxsuYbiVcnXHPZrj9rqSzZ5iACU56Rbm9Cp?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+[21:39:46] 6 open_stall (ER)  270 ms
+    https://explorer.solana.com/tx/ch7k7SLqaC1R2cLPUrrSkV31yrBeUgceihQuEWFVVk2qPWaeTjDDt1DXqES1EuhCqgeYBoRsSma5hA9E25E1b1u?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+    OK   first three tickets match shared/game.ts: Chili noodles, Rice bowl, Noodle bowl
+    OK   settle before 60 s: rejected with 7016 ShiftNotOver
+         https://explorer.solana.com/tx/4rMZhUEGYnb6QNe71xcTaG9Fu8UX3Qo8MHL5P5VFi1GYgCHwUYo4czCvMCvQXtLJNehxAte4RKVxUaypiwqCN3yJ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+    OK   move signed by a stranger's key (no session token): rejected with 7027 NotYourRun
+         https://explorer.solana.com/tx/37eehQ7DC65cFjnHJwH5Bn8ubybthuGDSY54z4QrCNxgD2yYajSpfDbor5cR3mHqXAWnmCvGn8en9dwWMmug6KN9?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+
+[21:39:47] 7 serving until the ER clock reaches 1797543646 (opened at 1797543586)
+    OK   serve with an empty plate: rejected with 7022 WrongPlate
+         https://explorer.solana.com/tx/bSxqF4qVCoixFf7nA4bvYPLBw4sSjLMpXuFCuqdWduArQK2NNcDUoib4qZPK2DQbppYBYBTmF2yLCB2qqDPDzhn?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+    nothing left to serve (stock 0/0/0/6/9/0); waiting for the clock
+    served 15, skipped 29, binned 0; revenue 126; 104 moves logged
+    OK   serve after 60 s: rejected with 7015 ShiftOver
+         https://explorer.solana.com/tx/4xAbQ5SerJ3iZ8Seec9qBd2GamaLWEv25QkzNx2FhrhQJUV1t5JJe5rUKJgfpMiXooiW7zn5FnffhcFGCm4rxKGL?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+
+[21:41:17] 8 settle: commit_and_undelegate Run + RunLog (ER)  413 ms
+    https://explorer.solana.com/tx/6BWpvcayyCyVYdBA1WN4aARD37uWasCnJj2iLE5cRpKty4y3pJkF6zVpfbxK9xnbScYufGFvKwRcgfEkAZp641k?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+[21:41:20] 8 commit on Solana (base)  3.7 s after settle
+    https://explorer.solana.com/tx/55KnmyVp1ssZvHbXNxMG6tekudWrZfpQpnv9tmfY9m8TAc26P2JaG8UKroeT3vvxaQbUgtTKEtC33dd1Pbi1cKDq?cluster=devnet
+    OK   Run and RunLog owned by the program on Solana again, 4.3 s after settle
+
+[21:41:21] 9 committed Run on Solana: phase 2 (2 = settled), revenue 126, stock cost 100, profit 26
+    https://explorer.solana.com/address/ArgR5dq4yGkgqrZ9NfmgHccSk63Gx3Pbs4X1Z67Ddaru?cluster=devnet
+    OK   Run is settled
+    OK   revenue, stock cost and move count match what the script saw (126, 100, 104)
+    OK   profit = revenue - stock cost = 26
+    OK   RunLog holds 104 moves
+    OK   replaying the committed log gives the same result (revenue 126, cost 100, served 15)
+    log time gaps (from ER slots): median 0.4 s, max 3.9 s, total 75.2 s
+
+## Summary
+day 20261217 seed: VRF; profit 26 (revenue 126 - stock cost 100)
+ER moves accepted: 104; rejected: 5
+ER move time, send -> executed reply (this Mac to devnet-us): p50 392 ms, p95 1982 ms, n=104
+rejected moves (recorded on the ER):
+  buy over budget (Noodles at 8): 7013 OverBudget
+    https://explorer.solana.com/tx/3DAxMudHRz91DTa6Cqd4i6LkkqfAGS5KMbE6Yrh4TfoYQYmwU3uwHSxsuYbiVcnXHPZrj9rqSzZ5iACU56Rbm9Cp?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+  settle before 60 s: 7016 ShiftNotOver
+    https://explorer.solana.com/tx/4rMZhUEGYnb6QNe71xcTaG9Fu8UX3Qo8MHL5P5VFi1GYgCHwUYo4czCvMCvQXtLJNehxAte4RKVxUaypiwqCN3yJ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+  move signed by a stranger's key (no session token): 7027 NotYourRun
+    https://explorer.solana.com/tx/37eehQ7DC65cFjnHJwH5Bn8ubybthuGDSY54z4QrCNxgD2yYajSpfDbor5cR3mHqXAWnmCvGn8en9dwWMmug6KN9?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+  serve with an empty plate: 7022 WrongPlate
+    https://explorer.solana.com/tx/bSxqF4qVCoixFf7nA4bvYPLBw4sSjLMpXuFCuqdWduArQK2NNcDUoib4qZPK2DQbppYBYBTmF2yLCB2qqDPDzhn?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+  serve after 60 s: 7015 ShiftOver
+    https://explorer.solana.com/tx/4xAbQ5SerJ3iZ8Seec9qBd2GamaLWEv25QkzNx2FhrhQJUV1t5JJe5rUKJgfpMiXooiW7zn5FnffhcFGCm4rxKGL?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+signatures:
+  [base] 4a create_session_v2 + create_run (base, sponsor pays)
+    https://explorer.solana.com/tx/27sFwiJU9TSY2h6kjNYHdLurYgSD5MMCCKA1y2mZYBEr8oyhTFMKSZnkxGcDKQNaZPYPugrw4YKw3o9ApgnBVJnE?cluster=devnet
+  [base] 4b delegate_run: Run + RunLog to devnet-us (base)
+    https://explorer.solana.com/tx/5CrRTJSvpu5foUJ8wfQLLovMFRZQ4MYc5JtE47y7r2BQ35KBSr7JqA7g4Rtebic6VXEHX8CPbgDYeS5TLrFXPo4R?cluster=devnet
+  [ER] 6 open_stall (ER)
+    https://explorer.solana.com/tx/ch7k7SLqaC1R2cLPUrrSkV31yrBeUgceihQuEWFVVk2qPWaeTjDDt1DXqES1EuhCqgeYBoRsSma5hA9E25E1b1u?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+  [ER] 8 settle: commit_and_undelegate Run + RunLog (ER)
+    https://explorer.solana.com/tx/6BWpvcayyCyVYdBA1WN4aARD37uWasCnJj2iLE5cRpKty4y3pJkF6zVpfbxK9xnbScYufGFvKwRcgfEkAZp641k?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+  [base] 8 commit on Solana (base)
+    https://explorer.solana.com/tx/55KnmyVp1ssZvHbXNxMG6tekudWrZfpQpnv9tmfY9m8TAc26P2JaG8UKroeT3vvxaQbUgtTKEtC33dd1Pbi1cKDq?cluster=devnet
+
+E2E PASSED

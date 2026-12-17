@@ -1,0 +1,26 @@
+# Stall Dash devnet e2e, 2026-12-17T21:33:46.569Z
+base RPC https://api.devnet.solana.com
+ER RPC   https://devnet-us.magicblock.app (validator MUS3hc9TCw4cGC12vHNoYcCGzJG1txjgQLZWVoeNHNd)
+program  8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG  https://explorer.solana.com/address/8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG?cluster=devnet
+sponsor  HxiXvT7esZowPAPYmpeFJWr1dNqRwUCQ1HqaHQ4xRZYA  1.979563375 SOL
+day      20261217 (UTC)
+
+[21:33:59] 1 Config 6SMFewfHf2Xa6SqHWT2K7axZ42oATj9XqLttzrSmQ2Ui, STALL mint FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3
+    VRF callback (seed_day): https://explorer.solana.com/tx/2t6thKX264sKQwmsBeqyX4EZNfLgpmco9coF2LQsvGucwCtsvNThcfRSH7vm1192qB9GTxxzHUbojU4N9Zea9LgT?cluster=devnet
+    VRF request: https://explorer.solana.com/tx/4bvF43nNqF1V3PNNua7a56QBUMsRjTeZrb2AkqwPuWb6MVyDQ99FgsR1NtbpLysQSY5JEeBzmpy5a6wzqUPjK391?cluster=devnet
+    Day 6kCxnAGe1p9nNBTxmQKpnZbLC3TPoGHVNcPPPafuMFfz  https://explorer.solana.com/address/6kCxnAGe1p9nNBTxmQKpnZbLC3TPoGHVNcPPPafuMFfz?cluster=devnet
+
+    Today's market, day 20261217: seed source VRF
+    prices:  Noodles 8 | Chili 7 | Skewer 7 | Tea 2 | Rice 2 | Greens 4
+    crowd wants: Tea (8), Night-market combo (8), Skewer plate (6); crowd 44 customers
+    OK   shared/game.ts derives the same prices, demand and crowd size as the program
+
+[21:34:05] 3 burner DYpTZd1Ybwrzs4DPCKquEzB64xFoXhPYab2XAnCao86X, session key 4Ws9LVKsd5qkhCWAptN9AVu3fspFDuBdpP2T6phBFMQ8 (0 SOL each)
+    Run 7tYgqyVHAaWHdhT8wibuRVPmVfR9UoRVFsBg1AV9hUYa  RunLog AnWSoR5DGynCq4oRDWweVMawUdPhsDBU6rQdGb3LHMbN  SessionTokenV2 5J11VJm6fkPwGrYsyTxaNw7uWenwgctRHVyEwFK8CQ62
+[21:34:07] 4a create_session_v2 + create_run (base, sponsor pays)
+    https://explorer.solana.com/tx/211vP8ZX7ci8P4pAcjNQ7QsPhXvkcfHy9HhejZdY4ygLikU4yiYs3wXvsLioojrXpc587wYe9agdvwvCrgoWVgs9?cluster=devnet
+[21:34:08] 4b delegate_run: Run + RunLog to devnet-us (base)
+    https://explorer.solana.com/tx/4LuGg8iD5f5TfQfuV1PhzmpxuutouHz4L1uLQHaTcwq1WypPiVixNHpWfKkPmSr18XYp1tTFm8jqvRuyAn874rU9?cluster=devnet
+    OK   5 Run and RunLog owned by the Delegation Program on Solana
+
+E2E FAILED: failed to get info about account 7tYgqyVHAaWHdhT8wibuRVPmVfR9UoRVFsBg1AV9hUYa: TypeError: fetch failed

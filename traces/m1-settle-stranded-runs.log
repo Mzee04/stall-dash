@@ -1,0 +1,10 @@
+run AQdbta4TPe3SmUrKNCYSGUJEshQ6Ko92RVFuBjJjG5vN: phase open, 66 moves, created 1797543371, opened 1797543399
+  settle (ER): https://explorer.solana.com/tx/SvLzB2n3pdUCgMf6mRf1sFYjNqUczJRWWguUUqwRWHy3GbAxENYCgg7w48wYfnZVYBuZnr4jmwnkdkPDV2FsVu3?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+  commit (base): https://explorer.solana.com/tx/4KpVLqGdpf8NPnj5sYjyjSzT4fF4X1DBqbqLmkeSTWC8tiidjeswiBvukBUyQQitnYLdr1mhEHDrfwweLursqkw1?cluster=devnet
+  back on Solana: phase settled, revenue 84, stock cost 100, profit -16
+run 7tYgqyVHAaWHdhT8wibuRVPmVfR9UoRVFsBg1AV9hUYa: phase buying, 0 moves, created 1797543246, opened 0
+  not settled: 7016 ShiftNotOver  https://explorer.solana.com/tx/3tGmmuxMtrXQMMnboWGaTqwBMHAmoPuuz8zPZsSkFdv6GBuYxrwGwHzqn2BHnVpSVFDpFSG28XvTiWLpCTDHkdtm?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+run 7tYgqyVHAaWHdhT8wibuRVPmVfR9UoRVFsBg1AV9hUYa: phase buying, 0 moves, created 1797543246, opened 0
+  settle (ER): https://explorer.solana.com/tx/61AthqyHVyjjC1gPKcoqQW8GyuA7mWC3TfwCV7KQzXXuzsgsp23hJEtAtJLBLkrSSfEWmd8vTcaX7uehP4XcppsA?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+  commit (base): https://explorer.solana.com/tx/3rHTa2948zq2hBFYo9GCHyU7hQeviXjxrWx1LwbRUmpz81Z7FaM6awiH6ou5nxfK9uxxRSupF8GYN8X6wWg5vkNS?cluster=devnet
+  back on Solana: phase settled, revenue 0, stock cost 0, profit 0
