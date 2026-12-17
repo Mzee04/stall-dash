@@ -1,0 +1,24 @@
+# Session-key spike, 2026-12-17T19:49:25.081Z
+base RPC https://api.devnet.solana.com
+ER RPC   https://devnet-us.magicblock.app (validator MUS3hc9TCw4cGC12vHNoYcCGzJG1txjgQLZWVoeNHNd)
+program  8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG
+sponsor  HxiXvT7esZowPAPYmpeFJWr1dNqRwUCQ1HqaHQ4xRZYA
+burner   4nC6TDy65jK6Gsvx4x594f8CXgmxW1NEu53Shk6CqaPG (0 SOL)
+session  Cx7zTkN5Gz85hngSwsz6fTUX99B1CZ8ihWNGF8zTCcXS (0 SOL)
+run PDA  5j5sxjRXk1hp4QkJbkGdkKw5dqHs2hi1n4YkegmD3Ei7
+
+1 setup + session token (base): https://explorer.solana.com/tx/YTtL4TMVKuHfNBuDBkZ47MP7ASi5SzNJSn3ZhiWMGCoQ1kwEuaHkUiBkmxQR9gVsbJunsk3diSvw5i2LRK5MpUf?cluster=devnet
+2 delegate (base): https://explorer.solana.com/tx/4A2mhTskrUc6Cfk8tHWdSRg3WpoZvWiAVSqTtvZEajyMGhUhxvmSjCGbptKVDhPnbfmPUpqZJhd9y9b8FECjhe92?cluster=devnet
+  run owner on base now: DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh (Delegation Program)
+3a tap A, SessionTokenV2 (ER): https://explorer.solana.com/tx/SjRZNYknTACqy881VxiEzFduiiKxVhP8MULWrtugMaD3Rcuk18Uz5bMtKy8qPMrfdo1mwfLov8vXfbG7DSXWgGP?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app  266 ms
+3b tap B, profile session (ER): https://explorer.solana.com/tx/4TKQCZkmnKvLUwxm2kg9NruY4vSTU44eazc1RGD8ARgA8oA7iovYtJuJtXkfZSAfDCh1FViG8Qxo9B7MsFEJvJ8J?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app  246 ms
+  20 session-signed ER moves from this Mac (Lagos -> devnet-us):
+    send -> ER executed reply:    p50 241 ms, p95 374 ms
+    send -> status "confirmed":   p50 531 ms, p95 981 ms
+4a stranger on A: rejected as expected: Simulation failed. 
+     https://explorer.solana.com/tx/LYPC8GCvtmoikkcvNymXgPP2PFdoMzHQaU2b9VduinwtbEtLNiXrURZQiQLRcrV3unoeCnaPRnqDYiaksNUM7n9?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+4b stranger on B: rejected as expected: Simulation failed. 
+     https://explorer.solana.com/tx/NDUParJS53PkSKLE8z9Ub43NmvnjQFhAXqQSoMqvsov9mt6W3ytRWfd5oXYQYS3BaZGJskB5XogeW7VjGxcGGhw?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+5 settle, commit_and_undelegate (ER): https://explorer.solana.com/tx/5567zK598BC9zMEWMsVB9hByF65NE4iFMTk88hKWrBQ6VEDBgq3eHXqifvKeHa547FzjiZz5enpHqpTHSKfzSpdE?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app  237 ms
+  base-layer commit: https://explorer.solana.com/tx/5SXrbUH4HavUFvKdvRTosLGLoXumtXbgsuDmYB42aiG5xL59sYwk7zEcUNMxM4awePJn36uJpCLCrJques2m84U6?cluster=devnet
+  run back under program on base after ~0s: taps_a=10 taps_b=10 (expected 10 and 10)  https://explorer.solana.com/address/5j5sxjRXk1hp4QkJbkGdkKw5dqHs2hi1n4YkegmD3Ei7?cluster=devnet

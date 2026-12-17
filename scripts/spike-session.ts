@@ -8,7 +8,7 @@
 // Prints signatures with Explorer links and ER confirmation times.
 import fs from "fs";
 import path from "path";
-import { AnchorProvider, Program, Wallet } from "@anchor-lang/core";
+import { AnchorProvider, Program, Wallet, BN, utils } from "@anchor-lang/core";
 import { Keypair, PublicKey, Transaction, TransactionInstruction } from "@solana/web3.js";
 import { GetCommitmentSignature, DELEGATION_PROGRAM_ID } from "@magicblock-labs/ephemeral-rollups-sdk";
 import { ROOT, ER_VALIDATOR, baseTx, erTx, baseAddr, connections, loadKeypair, percentile, sleep, BASE_RPC, ER_RPC } from "./lib/env";
@@ -41,7 +41,7 @@ async function main() {
   // 1. Base-layer setup, sponsor pays.
   const expiry = Math.floor(Date.now() / 1000) + 3600;
   const setupIx = await program.methods
-    .spikeSetup(session.publicKey, new (require("@anchor-lang/core").BN)(expiry))
+    .spikeSetup(session.publicKey, new BN(expiry))
     .accountsPartial({ sponsor: sponsor.publicKey, player: burner.publicKey, profile, run })
     .instruction();
   const sessionIx = createSessionV2Ix({
@@ -74,20 +74,25 @@ async function main() {
 
   // 3. Session-signed ER moves.
   const times: number[] = [];
-  for (let i = 0; i < 5; i++) {
+  const statusTimes: number[] = [];
+  for (let i = 0; i < 10; i++) {
     const ixA = await program.methods.spikeTapA().accountsPartial({ signer: session.publicKey, run, sessionToken: token }).instruction();
     const a = await sendEr(er, ixA, session);
     times.push(a.ms);
+    statusTimes.push(a.statusMs);
     if (i === 0) console.log(`3a tap A, SessionTokenV2 (ER): ${erTx(a.sig)}  ${a.ms} ms`);
     const ixB = await program.methods.spikeTapB().accountsPartial({ signer: session.publicKey, run, profile }).instruction();
     const b = await sendEr(er, ixB, session);
     times.push(b.ms);
+    statusTimes.push(b.statusMs);
     if (i === 0) console.log(`3b tap B, profile session (ER): ${erTx(b.sig)}  ${b.ms} ms`);
   }
-  console.log(`  10 session-signed ER moves: p50 ${percentile(times, 50)} ms, p95 ${percentile(times, 95)} ms (send to confirmed, from this Mac)`);
+  console.log(`  ${times.length} session-signed ER moves from this Mac (Lagos -> devnet-us):`);
+  console.log(`    send -> ER executed reply:    p50 ${percentile(times, 50)} ms, p95 ${percentile(times, 95)} ms`);
+  console.log(`    send -> status "confirmed":   p50 ${percentile(statusTimes, 50)} ms, p95 ${percentile(statusTimes, 95)} ms`);
 
   // 4. Rejections: a key that is not the player and has no session.
-  const badA = await program.methods.spikeTapA().accountsPartial({ signer: stranger.publicKey, run, sessionToken: null }).instruction();
+  const badA = await program.methods.spikeTapA().accountsPartial({ signer: stranger.publicKey, run, sessionToken: null as any }).instruction();
   console.log(`4a stranger on A: ${await expectReject(er, badA, stranger)}`);
   const badB = await program.methods.spikeTapB().accountsPartial({ signer: stranger.publicKey, run, profile }).instruction();
   console.log(`4b stranger on B: ${await expectReject(er, badB, stranger)}`);
@@ -102,7 +107,7 @@ async function main() {
     const info = await base.getAccountInfo(run);
     if (info?.owner.equals(programId)) {
       const acc: any = (program.coder.accounts as any).decode("spikeRun", info.data);
-      console.log(`  run back under program on base after ~${i}s: taps_a=${acc.tapsA} taps_b=${acc.tapsB}  ${baseAddr(run)}`);
+      console.log(`  run back under program on base after ~${i}s: taps_a=${acc.tapsA} taps_b=${acc.tapsB} (expected 10 and 10)  ${baseAddr(run)}`);
       return;
     }
     await sleep(1000);
@@ -122,18 +127,34 @@ async function sendBase(base: any, ixs: TransactionInstruction[], payer: Keypair
   return sig as string;
 }
 
+// Two timings per ER move, both measured from this machine:
+//   ms       send -> the ER's reply. Without skipPreflight the ER executes the
+//            transaction before it replies (ER FAQ), so this is "move processed".
+//   statusMs send -> getSignatureStatuses reports "confirmed" (polled every 50 ms).
 async function sendEr(er: any, ix: TransactionInstruction, signer: Keypair) {
   const tx = new Transaction().add(ix);
   tx.feePayer = signer.publicKey;
-  const { blockhash, lastValidBlockHeight } = await er.getLatestBlockhash();
+  const { blockhash } = await er.getLatestBlockhash();
   tx.recentBlockhash = blockhash;
   tx.sign(signer);
+  const sig = utils.bytes.bs58.encode(tx.signature!);
   const t0 = performance.now();
-  const sig = await er.sendRawTransaction(tx.serialize(), { skipPreflight: true });
-  const res = await er.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
+  try {
+    await er.sendRawTransaction(tx.serialize(), { skipPreflight: false });
+  } catch (e: any) {
+    throw new Error(`ER tx failed ${sig} | ${String(e.message ?? e).split("\n")[0].slice(0, 160)}`);
+  }
   const ms = Math.round(performance.now() - t0);
-  if (res.value.err) throw new Error(`ER tx failed ${sig}: ${JSON.stringify(res.value.err)}`);
-  return { sig: sig as string, ms };
+  for (let i = 0; i < 200; i++) {
+    const { value } = await er.getSignatureStatuses([sig]);
+    const st = value[0];
+    if (st?.err) throw new Error(`ER tx failed ${sig} | ${JSON.stringify(st.err)}`);
+    if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) {
+      return { sig, ms, statusMs: Math.round(performance.now() - t0) };
+    }
+    await sleep(50);
+  }
+  throw new Error(`ER tx ${sig} not confirmed after polling`);
 }
 
 async function expectReject(er: any, ix: TransactionInstruction, signer: Keypair) {
@@ -142,8 +163,8 @@ async function expectReject(er: any, ix: TransactionInstruction, signer: Keypair
     return `NOT rejected (BAD) ${erTx(sig)}`;
   } catch (e: any) {
     const msg = String(e.message ?? e);
-    const sig = msg.match(/ER tx failed (\S+)/)?.[1];
-    return `rejected as expected: ${msg.replace(/ER tx failed \S+: /, "").slice(0, 120)}${sig ? `  ${erTx(sig)}` : ""}`;
+    const sig = msg.match(/ER tx failed (\S+) \|/)?.[1];
+    return `rejected as expected: ${msg.replace(/ER tx failed \S+ \| /, "")}${sig ? `\n     ${erTx(sig)}` : ""}`;
   }
 }
 

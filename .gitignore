@@ -19,3 +19,6 @@ test-ledger/
 .DS_Store
 *.log
 !traces/*.log
+
+# Project-local toolchain (Agave CLI 4.0.0 for SBPF v3 deploys)
+.toolchain/

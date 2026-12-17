@@ -8,7 +8,7 @@ export const SESSION_PROGRAM_ID = new PublicKey("KeyspM2ssCJbqUhQ4k7sveSiY4WjnYs
 
 export function sessionTokenPda(targetProgram: PublicKey, sessionSigner: PublicKey, authority: PublicKey) {
   return PublicKey.findProgramAddressSync(
-    [Buffer.from("session_token"), targetProgram.toBuffer(), sessionSigner.toBuffer(), authority.toBuffer()],
+    [Buffer.from("session_token_v2"), targetProgram.toBuffer(), sessionSigner.toBuffer(), authority.toBuffer()],
     SESSION_PROGRAM_ID,
   )[0];
 }
