@@ -1,0 +1,21 @@
+# Secrets: never commit
+keys/
+*.keypair.json
+*-keypair.json
+id.json
+.env
+.env.*
+!.env.example
+
+# Build output
+target/
+node_modules/
+dist/
+.vercel/
+.anchor/
+test-ledger/
+
+# OS / editor
+.DS_Store
+*.log
+!traces/*.log

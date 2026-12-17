@@ -1,0 +1,23 @@
+{
+  "name": "stall-dash",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Stall Dash: a 60-second night-market stall game on MagicBlock Ephemeral Rollups (Solana devnet)",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build:program": "anchor build",
+    "spike": "ts-node scripts/spike-session.ts",
+    "e2e": "ts-node scripts/e2e.ts"
+  },
+  "dependencies": {
+    "@anchor-lang/core": "1.2.2",
+    "@magicblock-labs/ephemeral-rollups-sdk": "0.20.1",
+    "@solana/web3.js": "1.99.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "ts-node": "10.9.2",
+    "typescript": "~5.9.3"
+  }
+}

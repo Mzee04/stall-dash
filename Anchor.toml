@@ -1,0 +1,14 @@
+[toolchain]
+anchor_version = "1.2.2"
+package_manager = "npm"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+stall_dash = "8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG"
+
+[provider]
+cluster = "devnet"
+wallet = "keys/deployer.json"
