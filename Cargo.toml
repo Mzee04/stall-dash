@@ -6,6 +6,8 @@ resolver = "2"
 overflow-checks = true
 lto = "fat"
 codegen-units = 1
+# Size-optimized: each devnet upgrade must fit the deployer's SOL (buffer rent).
+opt-level = "s"
 
 [profile.release.build-override]
 opt-level = 3
