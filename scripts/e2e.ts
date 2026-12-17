@@ -13,7 +13,7 @@
 import { Keypair, PublicKey, TransactionInstruction } from "@solana/web3.js";
 import { DELEGATION_PROGRAM_ID, GetCommitmentSignature } from "@magicblock-labs/ephemeral-rollups-sdk";
 import { BASE_RPC, ER_RPC, ER_VALIDATOR, baseAddr, baseTx, connections, erTx, loadKeypair, percentile, sleep } from "./lib/env";
-import { createSessionV2Ix, sessionTokenPda } from "./lib/session";
+import { createSessionV2Ix, sessionTokenPda } from "../shared/session";
 import {
   ErSender, PROGRAM_ID, SEED_SOURCE, configPda, dayPda, isProgramError, logPda, makeProgram, mintPda, runPda,
   sendBase, stallPda, utcDay, waitFor,

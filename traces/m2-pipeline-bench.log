@@ -1,0 +1,10 @@
+run 5N24R1UHNQPvtxszSXGNoNDLJLr828FgXLcaKYBZB4HH ready on the ER; 20 moves per mode
+serial     20 moves in 13786 ms (689 ms/move) | per-move p50 389 p95 1106 ms | failed 0 | chain move_count 20 (expected 20)
+window3    20 moves in 14438 ms (722 ms/move) | per-move p50 419 p95 2153 ms | failed 0 | chain move_count 40 (expected 40)
+           (0 BadSequence retries)
+skip-seq   20 moves in 8214 ms (411 ms/move) | per-move p50 5297 p95 7936 ms | failed 0 | chain move_count 60 (expected 60)
+           (all 20 accepted by the ER after 7752 ms)
+skip-burst 20 moves in 7243 ms (362 ms/move) | per-move p50 7186 p95 7199 ms | failed 17 (7024 BadSequence) | chain move_count 63 (expected 80)
+           (all 20 accepted by the ER after 4871 ms)
+open ok; waiting 62 s to settle
+settle ok JtyMPYhxvbHewuGum2nVNNHd1u9z5giZDa5v9LUmDtvEkEtoXvJ2MXGfXH7hK6Q2h7S9cs3zJHi9VzN7YaiFb63

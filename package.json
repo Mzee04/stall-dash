@@ -4,19 +4,36 @@
   "private": true,
   "description": "Stall Dash: a 60-second night-market stall game on MagicBlock Ephemeral Rollups (Solana devnet)",
   "license": "MIT",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "build:program": "anchor build",
-    "e2e": "ts-node scripts/e2e.ts"
+    "build:program": "anchor build && npm run idl",
+    "idl": "cp target/idl/stall_dash.json shared/idl/stall_dash.json",
+    "e2e": "ts-node scripts/e2e.ts",
+    "dev": "vite --config app/vite.config.mts",
+    "dev:api": "ts-node scripts/dev-api.ts",
+    "build": "vite build --config app/vite.config.mts",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p app"
   },
   "dependencies": {
     "@anchor-lang/core": "1.2.2",
     "@magicblock-labs/ephemeral-rollups-sdk": "0.20.1",
-    "@solana/web3.js": "1.99.0"
+    "@solana/web3.js": "1.99.0",
+    "bs58": "4.0.1",
+    "buffer": "6.0.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tweetnacl": "1.0.3"
   },
   "devDependencies": {
+    "@types/bs58": "4.0.4",
     "@types/node": "^22.20.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "ts-node": "10.9.2",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vite": "8.4.4"
   }
 }

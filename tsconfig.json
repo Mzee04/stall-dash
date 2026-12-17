@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["scripts/**/*.ts", "shared/**/*.ts", "tests/**/*.ts"]
+  "include": ["scripts/**/*.ts", "shared/**/*.ts", "tests/**/*.ts", "api/**/*.ts", "server/**/*.ts"]
 }

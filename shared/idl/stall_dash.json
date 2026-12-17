@@ -1,0 +1,1981 @@
+{
+  "address": "8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG",
+  "metadata": {
+    "name": "stall_dash",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Stall Dash: a 60-second night-market stall game on MagicBlock Ephemeral Rollups"
+  },
+  "instructions": [
+    {
+      "name": "add_ingredient",
+      "discriminator": [
+        67,
+        162,
+        98,
+        219,
+        81,
+        204,
+        41,
+        28
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "run",
+          "writable": true
+        },
+        {
+          "name": "log",
+          "writable": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "seq",
+          "type": "u16"
+        },
+        {
+          "name": "ingredient",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "bin",
+      "discriminator": [
+        103,
+        54,
+        82,
+        194,
+        28,
+        15,
+        127,
+        10
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "run",
+          "writable": true
+        },
+        {
+          "name": "log",
+          "writable": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "seq",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "buy_stock",
+      "discriminator": [
+        205,
+        86,
+        116,
+        140,
+        45,
+        157,
+        233,
+        250
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "run",
+          "writable": true
+        },
+        {
+          "name": "log",
+          "writable": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "seq",
+          "type": "u16"
+        },
+        {
+          "name": "ingredient",
+          "type": "u8"
+        },
+        {
+          "name": "up",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "create_day",
+      "docs": [
+        "Anyone (the sponsor, normally) opens today's or tomorrow's Day, UTC."
+      ],
+      "discriminator": [
+        6,
+        156,
+        18,
+        17,
+        99,
+        75,
+        223,
+        126
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "day",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  97,
+                  121
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "day_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "day_id",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "create_run",
+      "docs": [
+        "Creates the player's Stall if needed, then a Run and RunLog for today."
+      ],
+      "discriminator": [
+        195,
+        241,
+        245,
+        139,
+        101,
+        109,
+        209,
+        237
+      ],
+      "accounts": [
+        {
+          "name": "sponsor",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "player",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "day",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  97,
+                  121
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "day_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "stall",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  97,
+                  108,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "player"
+              }
+            ]
+          }
+        },
+        {
+          "name": "run",
+          "writable": true
+        },
+        {
+          "name": "log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  111,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "run"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "day_id",
+          "type": "u32"
+        },
+        {
+          "name": "nonce",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "delegate_run",
+      "docs": [
+        "Hands Run and RunLog to the ER validator (first remaining account)."
+      ],
+      "discriminator": [
+        20,
+        67,
+        38,
+        40,
+        32,
+        211,
+        235,
+        131
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "player",
+          "signer": true
+        },
+        {
+          "name": "buffer_run",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "run"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                106,
+                145,
+                160,
+                225,
+                131,
+                178,
+                128,
+                117,
+                96,
+                23,
+                73,
+                12,
+                93,
+                43,
+                218,
+                189,
+                219,
+                210,
+                207,
+                185,
+                182,
+                38,
+                40,
+                134,
+                150,
+                78,
+                122,
+                54,
+                247,
+                29,
+                29,
+                141
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_run",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "run"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_run",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "run"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "writable": true
+        },
+        {
+          "name": "buffer_log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "log"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                106,
+                145,
+                160,
+                225,
+                131,
+                178,
+                128,
+                117,
+                96,
+                23,
+                73,
+                12,
+                93,
+                43,
+                218,
+                189,
+                219,
+                210,
+                207,
+                185,
+                182,
+                38,
+                40,
+                134,
+                150,
+                78,
+                122,
+                54,
+                247,
+                29,
+                29,
+                141
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "log"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "log"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  111,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "run"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_program",
+          "address": "8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG"
+        },
+        {
+          "name": "delegation_program",
+          "address": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "day_id",
+          "type": "u32"
+        },
+        {
+          "name": "nonce",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "init_config",
+      "docs": [
+        "Once, by the admin: Config and the STALL mint."
+      ],
+      "discriminator": [
+        23,
+        235,
+        115,
+        232,
+        168,
+        96,
+        1,
+        231
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "address": "211Kkz9sLtxVKoMLmuRUvjziHckKBs8yNinm5qnU9kmp"
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "docs": [
+            "STALL: classic SPL token, 0 decimals, mint authority = Config PDA."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  105,
+                  110,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "sponsor",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "open_stall",
+      "discriminator": [
+        147,
+        206,
+        223,
+        18,
+        25,
+        251,
+        189,
+        141
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "run",
+          "writable": true
+        },
+        {
+          "name": "log",
+          "writable": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "seq",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "process_undelegation",
+      "discriminator": [
+        196,
+        28,
+        41,
+        206,
+        48,
+        37,
+        51,
+        167
+      ],
+      "accounts": [
+        {
+          "name": "base_account",
+          "writable": true
+        },
+        {
+          "name": "buffer",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  110,
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  101,
+                  45,
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "base_account"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                181,
+                183,
+                0,
+                225,
+                242,
+                87,
+                58,
+                192,
+                204,
+                6,
+                34,
+                1,
+                52,
+                74,
+                207,
+                151,
+                184,
+                53,
+                6,
+                235,
+                140,
+                229,
+                25,
+                152,
+                204,
+                98,
+                126,
+                24,
+                147,
+                128,
+                167,
+                62
+              ]
+            }
+          }
+        },
+        {
+          "name": "payer",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "account_seeds",
+          "type": {
+            "vec": "bytes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "request_day_seed",
+      "docs": [
+        "Ask MagicBlock VRF for the day's seed. Retries are allowed after 10",
+        "minutes without a callback, up to 4 requests in all."
+      ],
+      "discriminator": [
+        17,
+        23,
+        155,
+        1,
+        44,
+        14,
+        114,
+        212
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "day",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  97,
+                  121
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "day_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "oracle_queue",
+          "writable": true,
+          "address": "Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh"
+        },
+        {
+          "name": "program_identity",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  100,
+                  101,
+                  110,
+                  116,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vrf_program",
+          "address": "Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz"
+        },
+        {
+          "name": "slot_hashes",
+          "address": "SysvarS1otHashes111111111111111111111111111"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "day_id",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "seed_day",
+      "docs": [
+        "VRF callback. Stale or duplicate callbacks are ignored, not errors."
+      ],
+      "discriminator": [
+        219,
+        93,
+        120,
+        190,
+        69,
+        46,
+        245,
+        207
+      ],
+      "accounts": [
+        {
+          "name": "vrf_program_identity",
+          "docs": [
+            "Scoped VRF identity PDA, bound to this program. Its presence as a signer proves",
+            "the callback was issued by the VRF program for this program."
+          ],
+          "signer": true,
+          "address": "8gNcapA2BwrAHzW3kdbUsDTtXGsoSpzwjQVvC5ARVfaS"
+        },
+        {
+          "name": "day",
+          "writable": true
+        },
+        {
+          "name": "config",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "randomness",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "day_id",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "serve",
+      "discriminator": [
+        215,
+        43,
+        127,
+        87,
+        196,
+        220,
+        166,
+        32
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "run",
+          "writable": true
+        },
+        {
+          "name": "log",
+          "writable": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "seq",
+          "type": "u16"
+        },
+        {
+          "name": "slot",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "set_config",
+      "discriminator": [
+        108,
+        158,
+        154,
+        175,
+        212,
+        98,
+        52,
+        66
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "sponsor",
+          "type": "pubkey"
+        },
+        {
+          "name": "paused",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "settle",
+      "docs": [
+        "After 60 s (ER clock): profit = revenue - stock cost, then commit Run",
+        "and RunLog to Solana and undelegate them. Anyone can call it."
+      ],
+      "discriminator": [
+        175,
+        42,
+        185,
+        87,
+        144,
+        131,
+        102,
+        212
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "run",
+          "writable": true
+        },
+        {
+          "name": "log",
+          "writable": true
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magic_context",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "skip",
+      "discriminator": [
+        154,
+        63,
+        181,
+        53,
+        19,
+        26,
+        117,
+        45
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "run",
+          "writable": true
+        },
+        {
+          "name": "log",
+          "writable": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "seq",
+          "type": "u16"
+        },
+        {
+          "name": "slot",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "use_fallback_seed",
+      "docs": [
+        "Visible fallback when VRF has not answered: reuse the latest earlier",
+        "VRF day's seed, or the fixed published seed if there is none. Never a",
+        "browser or server RNG."
+      ],
+      "discriminator": [
+        181,
+        173,
+        172,
+        12,
+        2,
+        144,
+        11,
+        153
+      ],
+      "accounts": [
+        {
+          "name": "day",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  97,
+                  121
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "day_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "source_day",
+          "docs": [
+            "The latest earlier VRF day that Config remembers, if any."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "day_id",
+          "type": "u32"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "Day",
+      "discriminator": [
+        132,
+        133,
+        176,
+        230,
+        205,
+        147,
+        21,
+        51
+      ]
+    },
+    {
+      "name": "Run",
+      "discriminator": [
+        199,
+        54,
+        155,
+        86,
+        235,
+        115,
+        246,
+        189
+      ]
+    },
+    {
+      "name": "RunLog",
+      "discriminator": [
+        62,
+        1,
+        214,
+        132,
+        130,
+        194,
+        222,
+        42
+      ]
+    },
+    {
+      "name": "Stall",
+      "discriminator": [
+        61,
+        213,
+        105,
+        132,
+        164,
+        219,
+        230,
+        215
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 7000,
+      "name": "NotAdmin",
+      "msg": "Only the admin can do this"
+    },
+    {
+      "code": 7001,
+      "name": "Paused",
+      "msg": "The game is paused"
+    },
+    {
+      "code": 7002,
+      "name": "BadDay",
+      "msg": "Day must be a real yyyymmdd date: today or tomorrow (UTC)"
+    },
+    {
+      "code": 7003,
+      "name": "DayNotSeeded",
+      "msg": "This day's market has no seed yet"
+    },
+    {
+      "code": 7004,
+      "name": "AlreadySeeded",
+      "msg": "This day already has a seed"
+    },
+    {
+      "code": 7005,
+      "name": "TooManyRequests",
+      "msg": "No more VRF requests allowed for this day"
+    },
+    {
+      "code": 7006,
+      "name": "RetryTooSoon",
+      "msg": "Wait 10 minutes before asking VRF again"
+    },
+    {
+      "code": 7007,
+      "name": "FallbackTooSoon",
+      "msg": "Fallback opens 2 minutes after the last VRF request"
+    },
+    {
+      "code": 7008,
+      "name": "BadFallbackSource",
+      "msg": "Wrong fallback source day"
+    },
+    {
+      "code": 7009,
+      "name": "BadNonce",
+      "msg": "Wrong run nonce"
+    },
+    {
+      "code": 7010,
+      "name": "WrongPhase",
+      "msg": "Run is not in a phase that allows this"
+    },
+    {
+      "code": 7011,
+      "name": "BadIngredient",
+      "msg": "Unknown ingredient"
+    },
+    {
+      "code": 7012,
+      "name": "MaxUnits",
+      "msg": "Max 30 units per ingredient"
+    },
+    {
+      "code": 7013,
+      "name": "OverBudget",
+      "msg": "Over the 100-coin budget"
+    },
+    {
+      "code": 7014,
+      "name": "NothingToReturn",
+      "msg": "No units of that ingredient to return"
+    },
+    {
+      "code": 7015,
+      "name": "ShiftOver",
+      "msg": "The 60-second shift is over"
+    },
+    {
+      "code": 7016,
+      "name": "ShiftNotOver",
+      "msg": "The shift is still running"
+    },
+    {
+      "code": 7017,
+      "name": "OutOfStock",
+      "msg": "Out of that ingredient"
+    },
+    {
+      "code": 7018,
+      "name": "AlreadyOnPlate",
+      "msg": "That ingredient is already on the plate"
+    },
+    {
+      "code": 7019,
+      "name": "EmptyPlate",
+      "msg": "The plate is empty"
+    },
+    {
+      "code": 7020,
+      "name": "BadSlot",
+      "msg": "Unknown customer slot"
+    },
+    {
+      "code": 7021,
+      "name": "NoCustomer",
+      "msg": "No customer in that slot"
+    },
+    {
+      "code": 7022,
+      "name": "WrongPlate",
+      "msg": "The plate does not match the ticket"
+    },
+    {
+      "code": 7023,
+      "name": "LogFull",
+      "msg": "Move log is full (200 moves)"
+    },
+    {
+      "code": 7024,
+      "name": "BadSequence",
+      "msg": "Move out of order"
+    },
+    {
+      "code": 7025,
+      "name": "NotDelegatable",
+      "msg": "Run cannot be delegated now"
+    },
+    {
+      "code": 7026,
+      "name": "TooManyRuns",
+      "msg": "Too many runs for this player today"
+    },
+    {
+      "code": 7027,
+      "name": "NotYourRun",
+      "msg": "Signer is not this run's player or session key"
+    }
+  ],
+  "types": [
+    {
+      "name": "Config",
+      "docs": [
+        "[\"config\"]: one per program."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "sponsor",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "docs": [
+              "STALL mint (PDA [\"mint\"]), mint authority = this Config PDA."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "paused",
+            "type": "bool"
+          },
+          {
+            "name": "vrf_days",
+            "docs": [
+              "Most recent days whose seed came from VRF (0 = empty), newest written last."
+            ],
+            "type": {
+              "array": [
+                "u32",
+                8
+              ]
+            }
+          },
+          {
+            "name": "vrf_days_next",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "mint_bump",
+            "type": "u8"
+          },
+          {
+            "name": "reserved",
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Day",
+      "docs": [
+        "[\"day\", yyyymmdd u32 LE]: the day's market."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "day",
+            "docs": [
+              "yyyymmdd, UTC."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "prev_day",
+            "docs": [
+              "The day before, as yyyymmdd (for the chalkboard's up/down arrows)."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "seed",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "seed_source",
+            "docs": [
+              "0 pending, 1 VRF, 2 fallback."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "fallback_from",
+            "docs": [
+              "For a fallback day: the VRF day whose seed was reused, or 0 for the",
+              "fixed published seed."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "request_count",
+            "type": "u8"
+          },
+          {
+            "name": "last_request_at",
+            "type": "i64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "seeded_at",
+            "type": "i64"
+          },
+          {
+            "name": "prices",
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          },
+          {
+            "name": "demand",
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          },
+          {
+            "name": "crowd_size",
+            "type": "u8"
+          },
+          {
+            "name": "runs",
+            "docs": [
+              "Runs created on this day."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "reserved",
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Run",
+      "docs": [
+        "[\"run\", player, day u32 LE, nonce u8]: one shift. Created on Solana,",
+        "delegated to the ER for play, committed back by `settle`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "player",
+            "type": "pubkey"
+          },
+          {
+            "name": "day",
+            "type": "u32"
+          },
+          {
+            "name": "nonce",
+            "type": "u8"
+          },
+          {
+            "name": "seed_source",
+            "type": "u8"
+          },
+          {
+            "name": "phase",
+            "type": "u8"
+          },
+          {
+            "name": "seed",
+            "docs": [
+              "Copied from Day at creation, so ER moves never need the Day account."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "prices",
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          },
+          {
+            "name": "demand",
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          },
+          {
+            "name": "crowd_size",
+            "type": "u8"
+          },
+          {
+            "name": "basket",
+            "docs": [
+              "Units bought."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          },
+          {
+            "name": "stock",
+            "docs": [
+              "Units left (set from the basket at open)."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          },
+          {
+            "name": "plate",
+            "docs": [
+              "Ingredients on the plate, as a bitmask."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "slots",
+            "docs": [
+              "Dish id per customer slot, or EMPTY_SLOT."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "docs": [
+              "Next customer number in the day's crowd."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "stock_cost",
+            "type": "u32"
+          },
+          {
+            "name": "revenue",
+            "type": "u32"
+          },
+          {
+            "name": "profit",
+            "docs": [
+              "revenue - stock_cost, written at settle."
+            ],
+            "type": "i32"
+          },
+          {
+            "name": "served",
+            "type": "u16"
+          },
+          {
+            "name": "skipped",
+            "type": "u16"
+          },
+          {
+            "name": "binned",
+            "type": "u16"
+          },
+          {
+            "name": "move_count",
+            "type": "u16"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "opened_at",
+            "type": "i64"
+          },
+          {
+            "name": "settled_at",
+            "type": "i64"
+          },
+          {
+            "name": "last_move_at",
+            "type": "i64"
+          },
+          {
+            "name": "last_move_slot",
+            "type": "u64"
+          },
+          {
+            "name": "finish_flags",
+            "docs": [
+              "Base-layer finish steps done after settle (M3: mint, verify, board)."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "reserved",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RunLog",
+      "docs": [
+        "[\"log\", run]: the packed move log, see `log.rs`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "run",
+            "type": "pubkey"
+          },
+          {
+            "name": "len",
+            "type": "u16"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "moves",
+            "type": {
+              "array": [
+                "u8",
+                400
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SessionTokenV2",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "target_program",
+            "type": "pubkey"
+          },
+          {
+            "name": "session_signer",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_payer",
+            "type": "pubkey"
+          },
+          {
+            "name": "valid_until",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Stall",
+      "docs": [
+        "[\"stall\", player]: the player's profile on the base layer."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "player",
+            "type": "pubkey"
+          },
+          {
+            "name": "nickname",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "lifetime_profit",
+            "type": "i64"
+          },
+          {
+            "name": "shifts",
+            "type": "u32"
+          },
+          {
+            "name": "cosmetics",
+            "type": "u32"
+          },
+          {
+            "name": "nonce_day",
+            "docs": [
+              "Day of `next_nonce`; the nonce restarts at 0 each day."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "next_nonce",
+            "type": "u8"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "reserved",
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
