@@ -7,7 +7,6 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "build:program": "anchor build",
-    "spike": "ts-node scripts/spike-session.ts",
     "e2e": "ts-node scripts/e2e.ts"
   },
   "dependencies": {
