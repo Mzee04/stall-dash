@@ -177,3 +177,6 @@ day with the new crowd (255, VRF seed on the first request). Older runs keep the
 
 Vercel: project `stall-dash` created and linked by the CLI. Git auto-deploy is not connected (the Vercel account has no
 GitHub login connection), so deploys are `npx vercel deploy --prod`. `.vercelignore` keeps `keys/` and `.env*` out of uploads.
+
+**Move log stays at 200 moves (decided 18 Dec 2026).** As the brief says. The simulation shows fast players (3+ taps/s)
+can fill it before the 60 s bell; the app then says "That's the 200-move limit for one shift. The bell rings at 60 s."
