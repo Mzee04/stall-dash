@@ -1,0 +1,17 @@
+# Never upload secrets (the sponsor key lives only in Vercel's env settings)
+keys/
+*.keypair.json
+*-keypair.json
+id.json
+.env
+.env.*
+
+# Not needed to build the site or the api/ functions
+target/
+.toolchain/
+.anchor/
+test-ledger/
+programs/
+.claude/
+traces/
+app/dist/

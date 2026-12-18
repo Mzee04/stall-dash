@@ -134,3 +134,46 @@ The log's slot-based gaps for run 1 add up to 79.4 s for about 22 s of buying pl
 Costs: the sponsor went from 1.9906 to 1.9405 SOL over five setups (one also created the Day and paid the VRF request), about 0.0094 SOL
 per shift for rent of Stall, Run, RunLog and the session token plus delegation. At that rate 1.94 SOL covers about 200 shifts.
 `init_config` cost the deployer 0.0014 SOL.
+
+## M2, Thu 17 to Fri 18 Dec 2026 (web UI, sponsor, deploy prep)
+
+Browser stack: Vite 8 + React 19 in `app/`, no Anchor in the bundle. `shared/codec.ts` builds instructions and decodes
+accounts straight from the IDL; `tests/codec.test.ts` checks it against Anchor's own coder byte for byte (13 checks).
+The burner key and session key live in localStorage and hold 0 SOL. `api/setup.ts` (Vercel function) checks the burner's
+ed25519 signature over `player, session, time` (within 120 s), rate-limits per IP (best effort), caps shifts per player
+(40) and per day (300) from chain state, refuses below 0.15 SOL, honours `paused`, and returns one sponsor-signed setup
+transaction (953 bytes): register session key, create Stall/Run/RunLog, delegate both to the ER. The browser adds its two
+signatures and sends it. `api/day.ts` is the daily cron (VRF request, or the fallback after 2 minutes).
+
+**Move pipeline (measured, `traces/m2-pipeline-bench.log` and browser runs).** From Lagos the round trip to devnet-us is
+about 350 to 400 ms and ER execution adds almost nothing. With preflight on, a move sent before the previous one landed
+fails BadSequence (19 of 20 in a burst), because preflight checks it against the old state. With `skipPreflight`:
+all at once over HTTP/2 arrive out of order (16 of 20 failed); 15 ms apart, 7 of 20 failed; 40 ms apart, 0 of 20 failed
+and 20 moves took 1.4 s instead of about 14 s sent one by one. The app sends each tap at once, at least 50 ms after the
+previous send, resends in order on BadSequence, takes the Run's `move_count` as the truth (moves apply strictly in order),
+and rolls the screen back to the ER state on any other rejection. Confirmation = the ER's WebSocket push (or a status
+check 250 ms after the ER replied), timed in the browser. The socket is opened at page load because it takes about 2 s
+to connect; before that fix the first moves after a reload showed about 2.5 s, after it 224 to 450 ms.
+ER blockhashes stayed valid for at least 45 s, so the app refreshes its cached one every 5 s.
+
+**Crowd 40-60 changed to 201-255.** `scripts/simulate-balance.ts` (1,000 simulated days, Suggested basket, greedy bot):
+with 40-60 customers every shift ran out of customers before 60 s (median 33 s at 2 taps/s, 17 s at 4 taps/s).
+A shift has at most 200 moves (brief), so at most 3 + 199 customers can be drawn: 201-255 can never run dry.
+After the change no simulated shift ran out of customers; at 2 taps/s every shift reached the 60 s bell (151 moves median);
+at 3 taps/s 89% hit the 200-move log first (median 56 s), at 4 taps/s all did (median 42 s). Suggested basket profit:
+p10 -34, p50 0 to 1, p90 58 to 60; about half of shifts profitable. Program upgraded on devnet:
+`42aSgGPEkHkrty2V52P7JM7J3xURVZ37nWuCw1HuJnyXJdYMzX2iK6rZnJQwu36HFnTiDM4xA28gWNZha6zjiGM3`. Day 20261218 is the first
+day with the new crowd (255, VRF seed on the first request). Older runs keep their own stored crowd, so replays are unchanged.
+
+**Browser checks (local dev server + local sponsor API, devnet).**
+- Full shift by a human-pace bot: 104 moves, 0 rejections, profit 26, median confirmation 294 ms, p95 771 ms;
+  `scripts/check-run.ts` replay matches (run AG6qdV4kj9JuR5WbxUA4r4gncGGnzSXjjoRzxrjnyLeT).
+- Reload mid-shift: same run, plate and timer (from the chain's `opened_at`); replay of that run matches.
+- Settle race: a second key settled first; the page's own settle was refused, it waited for the commit and showed the bell.
+- Cleared storage: new burner, nonce 0, stall ready 2.1 s after reload, no console errors.
+- Sponsor down: "The stall sponsor is not answering..." with Try again, after about 6 s of retries.
+- Production build: 177 kB JS gzipped; first contentful paint 212 ms served from localhost (the real number needs the live URL).
+- Leftover test run 3ksEN6Wtj84Q9mkCLBk9mJzrWE7VUnjqd9FeciGsNGfR settled by the crank (`traces/m2-settle-leftover-run.log`).
+
+Vercel: project `stall-dash` created and linked by the CLI. Git auto-deploy is not connected (the Vercel account has no
+GitHub login connection), so deploys are `npx vercel deploy --prod`. `.vercelignore` keeps `keys/` and `.env*` out of uploads.

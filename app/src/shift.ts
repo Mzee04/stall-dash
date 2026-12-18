@@ -316,7 +316,14 @@ export class Shift {
         await sleep(1500 * upstream);
         continue;
       }
-      if (r.status >= 500 && !body.message) throw new Error(`${SPONSOR_DOWN} (HTTP ${r.status})`);
+      if (r.status >= 500 && !body.message) {
+        // No JSON from our function: a proxy or platform error, not the sponsor's answer.
+        if (++unreachable >= 4) throw new Error(`${SPONSOR_DOWN} (HTTP ${r.status})`);
+        this.status = "Can't reach the stall sponsor. Retrying…";
+        this.emit();
+        await sleep(2000);
+        continue;
+      }
       if (r.status === 202) {
         this.stage = "seeding";
         this.fallbackInS = body.fallbackInS;
@@ -398,6 +405,9 @@ export class Shift {
       return;
     }
     if (this.stage === "open" && this.deadline && Date.now() > this.deadline - 250) return this.say("Time's up!");
+    if (this.st.moves >= G.MAX_MOVES) {
+      return this.say(`That's the ${G.MAX_MOVES}-move limit for one shift. The bell rings at 60 s.`);
+    }
     const seq = this.st.moves;
     const err = G.applyMove(this.st, op, arg, true);
     if (err) return this.say(friendly(err));
@@ -722,10 +732,14 @@ export class Shift {
       this.ticker = [{ sig: r.sig, label: "settle + commit", ms: r.ms, ok: true }, ...this.ticker].slice(0, 6);
     } else {
       // Another tab, a reload or the settle crank may have settled it first:
-      // then the run is already undelegated (3007 on the ER) or back on Solana.
-      const info = await this.base.getAccountInfo(this.run!).catch(() => null);
-      const back = info?.owner.equals(PROGRAM_ID) && decodeAccount<RunAccount>("Run", info.data).phase === 2;
-      if (!back && errorCode(r.error) !== ACCOUNT_OWNED_BY_WRONG_PROGRAM) throw new Error(`Settle failed: ${errorMessage(r.error)}`);
+      // then the ER refuses this settle (3007: the run already left the ER)
+      // and the commit reaches Solana within seconds. Wait for that before
+      // calling it a failure.
+      const settled = await this.until("the shift to land on Solana", async () => {
+        const info = await this.base.getAccountInfo(this.run!);
+        return info?.owner.equals(PROGRAM_ID) && decodeAccount<RunAccount>("Run", info.data).phase === 2 ? true : undefined;
+      }, errorCode(r.error) === ACCOUNT_OWNED_BY_WRONG_PROGRAM ? 120 : 30, 1000).catch(() => false);
+      if (!settled) throw new Error(`Settle failed: ${errorMessage(r.error)}`);
     }
     this.emit();
     const back = await this.until("the shift to land on Solana", async () => {
