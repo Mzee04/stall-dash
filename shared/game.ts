@@ -33,7 +33,9 @@ export const recipeIngredients = (dish: number) =>
 
 export const prices = (seed: ArrayLike<number>) => Array.from({ length: 6 }, (_, i) => 2 + (seed[i] % 7));
 export const demand = (seed: ArrayLike<number>) => Array.from({ length: 6 }, (_, d) => 1 + (seed[6 + d] % 9));
-export const crowdSize = (seed: ArrayLike<number>) => 40 + (seed[12] % 21);
+/** 201 to 255: more than a 200-move shift can draw, so the line never runs dry
+ *  (M1 used 40 to 60; see scripts/simulate-balance.ts). */
+export const crowdSize = (seed: ArrayLike<number>) => 201 + (seed[12] % 55);
 
 const M64 = (1n << 64n) - 1n;
 function splitmix64(x: bigint): bigint {

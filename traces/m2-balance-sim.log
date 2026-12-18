@@ -1,0 +1,15 @@
+1000 simulated days, Suggested basket + greedy bot, shift ends at 60 s / 200-move log / empty line
+
+M1 crowd 40-60
+pace   ended: time  crowd   log | line empty at p50/p10 s | log full at p50 s | moves p50 | profit p10/p50/p90 | profitable
+2/s     0.0% 100.0%   0.0% | 33 / 28                   | never            | 96        | -35 / -4 / 49      | 44.9%
+3/s     0.0% 100.0%   0.0% | 22 / 19                   | never            | 96        | -35 / -4 / 49      | 44.9%
+4/s     0.0% 100.0%   0.0% | 17 / 14                   | never            | 96        | -35 / -4 / 49      | 44.9%
+
+M2 crowd 201-255
+pace   ended: time  crowd   log | line empty at p50/p10 s | log full at p50 s | moves p50 | profit p10/p50/p90 | profitable
+2/s   100.0%   0.0%   0.0% | never                     | never            | 151       | -34 / 0 / 58       | 49.9%
+3/s    10.9%   0.0%  89.1% | never                     | 56               | 200       | -34 / 1 / 60       | 50.6%
+4/s     0.0%   0.0% 100.0% | never                     | 42               | 200       | -34 / 1 / 60       | 50.6%
+
+Suggested basket size: p10 19, p50 30, p90 38 buy moves

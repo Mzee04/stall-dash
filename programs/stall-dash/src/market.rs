@@ -24,8 +24,13 @@ pub const PRICE_MIN: u8 = 2;
 pub const PRICE_SPREAD: u8 = 7;
 pub const DEMAND_MIN: u8 = 1;
 pub const DEMAND_SPREAD: u8 = 9;
-pub const CROWD_MIN: u8 = 40;
-pub const CROWD_SPREAD: u8 = 21;
+// The line never runs dry: a shift has at most MAX_MOVES (200) moves, so at
+// most 199 serves and skips after open_stall, and 3 + 199 customers drawn.
+// A crowd of 201 to 255 keeps customers coming until the 60 s bell or the log
+// cap. (M1 used 40 to 60, which ran out after about 17 to 33 s of play; see
+// scripts/simulate-balance.ts and docs/decisions.md.)
+pub const CROWD_MIN: u8 = 201;
+pub const CROWD_SPREAD: u8 = 55;
 
 /// Marks a customer slot with nobody in it (the day's crowd ran out).
 pub const EMPTY_SLOT: u8 = u8::MAX;
@@ -207,7 +212,7 @@ mod tests {
         for n in 0..2_000 {
             let s = seed_from(n);
             assert!(demand(&s).iter().all(|w| (1..=9).contains(w)));
-            assert!((40..=60).contains(&crowd_size(&s)));
+            assert!((201..=255).contains(&crowd_size(&s)));
         }
     }
 

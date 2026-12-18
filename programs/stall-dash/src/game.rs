@@ -330,6 +330,21 @@ mod tests {
     }
 
     #[test]
+    fn line_never_runs_dry_within_the_move_cap() {
+        // Smallest crowd, no stock bought, every move after open a skip.
+        let mut run = run_ordering(0);
+        run.crowd_size = crate::market::CROWD_MIN;
+        run.apply(Op::Open, 0, T0).unwrap();
+        run.move_count = 1; // apply() leaves counting to record()
+        while (run.move_count as usize) < MAX_MOVES {
+            let slot = (0..3).find(|i| run.slots[*i] != EMPTY_SLOT).expect("line ran dry");
+            run.apply(Op::Skip, slot as u8, T0).unwrap();
+            run.move_count += 1;
+        }
+        assert!(run.slots.iter().filter(|d| **d != EMPTY_SLOT).count() >= 2);
+    }
+
+    #[test]
     fn crowd_runs_out() {
         let mut run = run_ordering(0);
         run.apply(Op::Open, 0, T0).unwrap();
