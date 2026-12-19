@@ -25,6 +25,27 @@ export const stallPda = (player: PublicKey) => pda([enc.encode("stall"), player.
 export const runPda = (player: PublicKey, day: number, nonce: number) =>
   pda([enc.encode("run"), player.toBytes(), u32le(day), Uint8Array.of(nonce)]);
 export const logPda = (run: PublicKey) => pda([enc.encode("log"), run.toBytes()]);
+export const boardPda = (day: number) => pda([enc.encode("board"), u32le(day)]);
+
+export const TOKEN_PROGRAM = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+export const ATA_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
+/** The owner's associated token account for a mint (classic SPL Token). */
+export const ataFor = (owner: PublicKey, mint: PublicKey) =>
+  PublicKey.findProgramAddressSync([owner.toBytes(), TOKEN_PROGRAM.toBytes(), mint.toBytes()], ATA_PROGRAM)[0];
+
+/** Bits of Run.finishFlags (state.rs `finish`). */
+export const FINISH = { VERIFIED: 1, PACE_FLAGGED: 2 } as const;
+
+/** Stall upgrades (state.rs COSMETIC_PRICES), bought by burning STALL. */
+export const COSMETICS = [
+  { name: "Lanterns", price: 50 },
+  { name: "Signboard", price: 120 },
+  { name: "Awning colour", price: 250 },
+] as const;
+
+/** Nickname bytes from Stall.nickname (zero-padded ASCII). */
+export const nicknameText = (bytes: number[]) => String.fromCharCode(...bytes.filter((b) => b !== 0));
+export const NICKNAME_RE = /^[A-Za-z0-9._-][A-Za-z0-9 ._-]{0,15}$/;
 
 /** yyyymmdd in UTC, as the program computes it. */
 export function utcDay(ms = Date.now()): number {

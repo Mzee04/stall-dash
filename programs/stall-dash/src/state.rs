@@ -9,6 +9,13 @@ pub const DAY_SEED: &[u8] = b"day";
 pub const STALL_SEED: &[u8] = b"stall";
 pub const RUN_SEED: &[u8] = b"run";
 pub const LOG_SEED: &[u8] = b"log";
+pub const BOARD_SEED: &[u8] = b"board";
+
+/// Runs kept on each day's board.
+pub const BOARD_SIZE: usize = 20;
+
+/// Stall upgrades bought by burning STALL: lanterns, signboard, awning colour.
+pub const COSMETIC_PRICES: [u64; 3] = [50, 120, 250];
 
 /// Layout version written into every account, so later changes can migrate.
 pub const LAYOUT_VERSION: u8 = 1;
@@ -26,6 +33,14 @@ pub mod phase {
     pub const BUYING: u8 = 0;
     pub const OPEN: u8 = 1;
     pub const SETTLED: u8 = 2;
+}
+
+/// Bits of `Run::finish_flags`, set by `verify_run` on the base layer.
+pub mod finish {
+    /// The log was replayed and matched; shares minted; on the Stall and the board.
+    pub const VERIFIED: u8 = 1;
+    /// Move gaps were near-constant or very fast (a heuristic, not proof of a bot).
+    pub const PACE_FLAGGED: u8 = 2;
 }
 
 /// ["config"]: one per program.
@@ -105,13 +120,22 @@ pub struct Stall {
     pub next_nonce: u8,
     pub created_at: i64,
     pub bump: u8,
-    pub reserved: [u8; 64],
+    /// Best verified profit (valid once `shifts` > 0).
+    pub best_profit: i32,
+    /// Latest end-of-shift feedback: fun 1-5; clear in 5 s and would play
+    /// again as 1 yes / 2 no; 0 = not answered.
+    pub feedback_fun: u8,
+    pub feedback_clear: u8,
+    pub feedback_again: u8,
+    pub feedback_at: i64,
+    /// Cut from 64 bytes when the fields above were added (same account size).
+    pub reserved: [u8; 49],
 }
 
 /// ["run", player, day u32 LE, nonce u8]: one shift. Created on Solana,
 /// delegated to the ER for play, committed back by `settle`.
 #[account]
-#[derive(InitSpace)]
+#[derive(InitSpace, Default)]
 pub struct Run {
     pub version: u8,
     pub player: Pubkey,
@@ -151,6 +175,60 @@ pub struct Run {
     pub finish_flags: u8,
     pub bump: u8,
     pub reserved: [u8; 32],
+}
+
+/// One verified run on a day's board.
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Default, InitSpace, Debug, PartialEq, Eq)]
+pub struct BoardEntry {
+    pub player: Pubkey,
+    pub run: Pubkey,
+    pub profit: i32,
+    pub served: u16,
+    pub moves: u16,
+    pub pace_flagged: bool,
+    pub verified_at: i64,
+}
+
+/// ["board", yyyymmdd u32 LE]: the day's top verified runs. Only `verify_run`
+/// writes it, after replaying the run's log. A fallback day's board says so.
+#[account]
+#[derive(InitSpace)]
+pub struct Board {
+    pub version: u8,
+    pub day: u32,
+    /// The day's seed source (1 VRF, 2 fallback), so fallback boards stay apart.
+    pub seed_source: u8,
+    /// Every run verified this day, on the board or not.
+    pub verified_runs: u32,
+    pub bump: u8,
+    pub reserved: [u8; 32],
+    /// Best first: normal pace before flagged pace, then higher profit, then
+    /// earlier. A Vec so Borsh builds it on the heap: a fixed array of 20 put
+    /// a 5 KB frame on the 4 KB SBPF stack and corrupted the signer seeds.
+    #[max_len(20)]
+    pub entries: Vec<BoardEntry>,
+}
+
+impl Board {
+    fn better(a: &BoardEntry, b: &BoardEntry) -> bool {
+        (!a.pace_flagged, a.profit, -a.verified_at) > (!b.pace_flagged, b.profit, -b.verified_at)
+    }
+
+    #[cfg(test)]
+    pub fn better_for_test(a: &BoardEntry, b: &BoardEntry) -> bool {
+        Self::better(a, b)
+    }
+
+    /// Insert in order; returns the 1-based rank, or None if it did not make the board.
+    pub fn insert(&mut self, e: BoardEntry) -> Option<u8> {
+        let pos = self.entries.iter().position(|x| Self::better(&e, x)).unwrap_or(self.entries.len());
+        if pos >= BOARD_SIZE {
+            return None;
+        }
+        self.entries.insert(pos, e);
+        self.entries.truncate(BOARD_SIZE);
+        Some(pos as u8 + 1)
+    }
 }
 
 /// ["log", run]: the packed move log, see `log.rs`.

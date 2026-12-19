@@ -1,0 +1,17 @@
+solana-cli 4.0.0 (src:2a165e7a; feat:dda54cf7, client:Agave)
+Program Id: 8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG
+
+Signature: 3pyx1XSntGHKoyDYuHBFWEX1GhgYUGLpCavfXQz1yeDRmWNWDRa1Sfbyjk4JgGkEhCzfFKtgX15XjTJsLNWqrumx
+
+
+Buffer Address                               | Authority                                    | Balance
+
+
+Program Id: 8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG
+Owner: BPFLoaderUpgradeab1e11111111111111111111111
+ProgramData Address: GK8qGmp6ccK5jeqFs2uXm5w7jp49iqNZ4NaMEH9xTJUe
+Authority: 211Kkz9sLtxVKoMLmuRUvjziHckKBs8yNinm5qnU9kmp
+Last Deployed In Slot: 534898465
+Data Length: 518416 (0x7e910) bytes
+Balance: 1.335366675 SOL
+

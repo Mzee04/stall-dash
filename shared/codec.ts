@@ -8,7 +8,7 @@ import idlJson from "./idl/stall_dash.json";
 export const idl: any = idlJson;
 export const PROGRAM_ID = new PublicKey(idl.address);
 
-type IdlType = string | { array: [IdlType, number] } | { option: IdlType } | { defined: { name: string } };
+type IdlType = string | { array: [IdlType, number] } | { vec: IdlType } | { option: IdlType } | { defined: { name: string } };
 
 const camel = (s: string) => s.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
 
@@ -77,6 +77,10 @@ class Reader {
     if ("array" in type) {
       const [inner, len] = type.array;
       return Array.from({ length: len }, () => this.read(inner));
+    }
+    if ("vec" in type) {
+      const len = this.int(4, false);
+      return Array.from({ length: len }, () => this.read(type.vec));
     }
     if ("option" in type) return this.d[this.o++] ? this.read(type.option) : null;
     if ("defined" in type) return readStruct(this, type.defined.name);
@@ -152,6 +156,15 @@ export type DayAccount = {
 export type StallAccount = {
   version: number; player: PublicKey; nickname: number[]; lifetimeProfit: number; shifts: number;
   cosmetics: number; nonceDay: number; nextNonce: number; createdAt: number; bump: number;
+  bestProfit: number; feedbackFun: number; feedbackClear: number; feedbackAgain: number; feedbackAt: number;
+};
+
+export type BoardEntry = {
+  player: PublicKey; run: PublicKey; profit: number; served: number; moves: number; paceFlagged: boolean; verifiedAt: number;
+};
+
+export type BoardAccount = {
+  version: number; day: number; seedSource: number; verifiedRuns: number; bump: number; entries: BoardEntry[];
 };
 
 export type ConfigAccount = {

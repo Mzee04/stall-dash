@@ -4,9 +4,12 @@
 // environment variable and is never logged or sent to the client.
 import type { IncomingMessage, ServerResponse } from "http";
 import { AnchorProvider, Program, Wallet } from "@anchor-lang/core";
-import { Connection, Keypair, PublicKey, Transaction, TransactionInstruction } from "@solana/web3.js";
-import { ConfigAccount, DayAccount, StallAccount, decodeAccount, idl } from "../shared/codec";
-import { BASE_RPC_DEFAULT, ER_VALIDATOR, VRF_QUEUE, configPda, dayPda, logPda, runPda, stallPda, utcDay } from "../shared/chain";
+import { ComputeBudgetProgram, Connection, Keypair, PublicKey, Transaction, TransactionInstruction } from "@solana/web3.js";
+import { BoardAccount, ConfigAccount, DayAccount, RunAccount, StallAccount, buildIx, decodeAccount, idl } from "../shared/codec";
+import {
+  BASE_RPC_DEFAULT, ER_VALIDATOR, FINISH, PROGRAM_ID, VRF_QUEUE, ataFor, boardPda, configPda, dayPda, logPda, mintPda, runPda,
+  stallPda, utcDay,
+} from "../shared/chain";
 
 export const BASE_RPC = process.env.BASE_RPC || BASE_RPC_DEFAULT;
 
@@ -106,6 +109,61 @@ export async function ensureDay(dayId = utcDay(), prefetched?: DayAccount | null
   return { status: "seeding", dayId, fallbackInS: Math.max(0, Math.ceil(since + FALLBACK_AFTER_S + 1 - now)) };
 }
 
+// ------------------------------------------------------------------ finish
+
+export type FinishResult = {
+  status: "verified";
+  already: boolean;
+  sig?: string;
+  run: string;
+  profit: number;
+  shares: number;
+  paceFlagged: boolean;
+  rank: number | null;
+  verifiedRuns: number;
+  seedSource: number;
+};
+
+/** After settle: sends `verify_run` (replay, mint, Stall, board) as the sponsor.
+ *  Safe to call twice: a run is verified once, later calls report the result. */
+export async function finishRun(runKey: PublicKey): Promise<FinishResult> {
+  const { sponsor, base } = context();
+  const info = await base.getAccountInfo(runKey, "confirmed");
+  if (!info) throw new HttpError(404, "no-run", "No such run on Solana.");
+  if (!info.owner.equals(PROGRAM_ID)) {
+    throw new HttpError(409, "not-back", "The run is still on the Ephemeral Rollup: settle it first.", { retry: true });
+  }
+  const run = decodeAccount<RunAccount>("Run", info.data);
+  if (run.phase !== 2) throw new HttpError(409, "not-settled", "The shift has not been settled yet.", { retry: true });
+
+  let sig: string | undefined;
+  let already = (run.finishFlags & FINISH.VERIFIED) !== 0;
+  let flags = run.finishFlags;
+  if (!already) {
+    const mint = mintPda();
+    const ix = buildIx("verify_run", {
+      payer: sponsor.publicKey, run: runKey, log: logPda(runKey), day: dayPda(run.day), config: configPda(),
+      stall: stallPda(run.player), board: boardPda(run.day), mint, player: run.player, playerShares: ataFor(run.player, mint),
+    });
+    try {
+      sig = await sendBySponsor([ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }), ix]);
+    } catch (e) {
+      // Someone else (the browser or the crank) may have verified it first.
+      const again = await fetchDecoded<RunAccount>(base, "Run", runKey);
+      if (!again || !(again.finishFlags & FINISH.VERIFIED)) throw e;
+      already = true;
+    }
+    flags = (await fetchDecoded<RunAccount>(base, "Run", runKey))?.finishFlags ?? flags;
+  }
+  const board = await fetchDecoded<BoardAccount>(base, "Board", boardPda(run.day));
+  const i = board ? board.entries.findIndex((e) => e.run.equals(runKey)) : -1;
+  return {
+    status: "verified", already, sig, run: runKey.toBase58(), profit: run.profit, shares: Math.max(run.profit, 0),
+    paceFlagged: (flags & FINISH.PACE_FLAGGED) !== 0, rank: i >= 0 ? i + 1 : null,
+    verifiedRuns: board?.verifiedRuns ?? 0, seedSource: run.seedSource,
+  };
+}
+
 export { ER_VALIDATOR, configPda, dayPda, logPda, runPda, stallPda };
 export type { ConfigAccount, DayAccount, StallAccount };
 
@@ -145,11 +203,11 @@ export function clientIp(req: IncomingMessage): string {
 /** Best-effort limiter. Serverless instances do not share memory, so this
  *  slows down one client; the hard limits are the on-chain caps checked in setup. */
 const hits = new Map<string, number[]>();
-export function rateLimit(key: string, max: number, windowMs: number) {
+export function rateLimit(key: string, max: number, windowMs: number, message = "Too many new shifts from here. Wait a few minutes.") {
   const now = Date.now();
   const list = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
   if (list.length >= max) {
-    throw new HttpError(429, "rate-limited", "Too many new shifts from here. Wait a few minutes.", {
+    throw new HttpError(429, "rate-limited", message, {
       retryAfterS: Math.ceil((windowMs - (now - list[0])) / 1000),
     });
   }

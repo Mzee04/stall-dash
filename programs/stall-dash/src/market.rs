@@ -6,7 +6,7 @@
 //! Seed bytes used:
 //!   0..6   wholesale prices, `price_i = 2 + (seed[i] mod 7)`  -> 2..=8 coins
 //!   6..12  demand weight per dish, `1 + (seed[6 + d] mod 9)`  -> 1..=9
-//!   12     crowd size, `40 + (seed[12] mod 21)`               -> 40..=60 customers
+//!   12     crowd size, `201 + (seed[12] mod 55)`             -> 201..=255 customers
 //!   16..24 key for the customer sequence (splitmix64)
 
 pub const INGREDIENTS: usize = 6;

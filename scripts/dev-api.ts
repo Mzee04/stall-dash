@@ -1,11 +1,13 @@
 // Local stand-in for the Vercel functions in api/, for `npm run dev`.
 // Loads the sponsor key from keys/sponsor.json into this process only (never
-// printed), then serves /api/setup and /api/day on http://localhost:8787.
+// printed), then serves the api/ functions on http://localhost:8787.
 import fs from "fs";
 import http from "http";
 import path from "path";
 import setup from "../api/setup";
 import day from "../api/day";
+import finish from "../api/finish";
+import player from "../api/player";
 
 const ROOT = path.resolve(__dirname, "..");
 process.env.SPONSOR_SECRET_KEY ||= fs.readFileSync(path.join(ROOT, "keys", "sponsor.json"), "utf8");
@@ -13,6 +15,8 @@ process.env.SPONSOR_SECRET_KEY ||= fs.readFileSync(path.join(ROOT, "keys", "spon
 const routes: Record<string, (req: http.IncomingMessage, res: http.ServerResponse) => Promise<void>> = {
   "/api/setup": setup,
   "/api/day": day,
+  "/api/finish": finish,
+  "/api/player": player,
 };
 
 http

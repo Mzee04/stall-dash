@@ -4,12 +4,125 @@
 use anchor_lang::prelude::*;
 
 use crate::errors::StallError;
-use crate::log::{pack, tenths_between, Op, MAX_MOVES};
+use crate::log::{pack, tenths_between, unpack, Op, MAX_MOVES};
 use crate::market::*;
-use crate::state::{phase, Day, Run, RunLog, LAYOUT_VERSION};
+use crate::state::{phase, seed_source, Day, Run, RunLog, LAYOUT_VERSION};
 
 /// A run that is never opened can be settled (profit = -stock cost) after this.
 pub const ABANDON_SECONDS: i64 = 600;
+
+/// The ER clock (whole seconds) enforces the 60 s shift. The replay also
+/// checks the serving span from the log's own times, which come from ER slots
+/// at a nominal 10 ms; real slots run about 1% long (60.2 s and 60.5 s spans
+/// measured on 19 Dec 2026), so allow 3 s over.
+pub const REPLAY_SLACK_TENTHS: u32 = 30;
+
+/// The pace flag looks at runs with at least this many serving moves.
+pub const PACE_MIN_MOVES: usize = 20;
+
+/// What replaying a run's log gives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Replay {
+    pub revenue: u32,
+    pub stock_cost: u32,
+    pub profit: i32,
+    pub served: u16,
+    pub skipped: u16,
+    pub binned: u16,
+    pub moves: u16,
+    /// Open to last move, in 1/10 s, by the log's slot times.
+    pub serving_tenths: u32,
+    /// Median gap between serving moves, in 1/10 s.
+    pub median_gap: u16,
+    /// Heuristic: near-constant gaps (middle half within 0.1 s) or a median
+    /// gap of 0.1 s or less. Flagged runs rank below normal-pace runs.
+    pub pace_flagged: bool,
+}
+
+fn mismatch(why: &str) -> Error {
+    msg!("Replay mismatch: {}", why);
+    error!(StallError::ReplayMismatch)
+}
+
+/// Replays a settled run's log from a fresh run on the Day's market, with the
+/// same rules as the ER moves, and checks it ends exactly where the committed
+/// run ended.
+pub fn replay(day: &Day, run: &Run, log: &RunLog) -> Result<Replay> {
+    require!(run.phase == phase::SETTLED, StallError::WrongPhase);
+    if day.day != run.day || day.seed != run.seed || day.seed_source == seed_source::PENDING {
+        return Err(mismatch("not this day's seed"));
+    }
+    if log.len != run.move_count || log.len as usize > MAX_MOVES {
+        return Err(mismatch("log length"));
+    }
+    let mut r = Run::default();
+    r.start(run.player, day, run.nonce, run.created_at, run.bump);
+
+    let mut gaps = [0u16; MAX_MOVES];
+    let mut n = 0usize;
+    let mut serving_tenths = 0u32;
+    for i in 0..log.len as usize {
+        let (op, arg, dt) = unpack(log.word(i));
+        let op = op.ok_or_else(|| mismatch("unknown move"))?;
+        let serving = r.phase == phase::OPEN;
+        // Same rules as on the ER; the clock is checked from the log's times below.
+        if r.apply(op, arg, run.opened_at).is_err() {
+            msg!("Replay: move {} ({:?} {}) breaks the rules", i, op, arg);
+            return Err(mismatch("a move breaks the rules"));
+        }
+        if serving {
+            serving_tenths += dt as u32;
+            gaps[n] = dt;
+            n += 1;
+        }
+    }
+    if serving_tenths > SHIFT_SECONDS as u32 * 10 + REPLAY_SLACK_TENTHS {
+        return Err(mismatch("serving moves run past the 60 s shift"));
+    }
+    if (r.phase == phase::OPEN) != (run.opened_at != 0) {
+        return Err(mismatch("open"));
+    }
+    let profit = r.revenue as i32 - r.stock_cost as i32;
+    let same = r.revenue == run.revenue
+        && r.stock_cost == run.stock_cost
+        && profit == run.profit
+        && r.basket == run.basket
+        && r.stock == run.stock
+        && r.served == run.served
+        && r.skipped == run.skipped
+        && r.binned == run.binned;
+    if !same {
+        return Err(mismatch("result"));
+    }
+
+    let gaps = &mut gaps[..n];
+    gaps.sort_unstable();
+    let q = |num: usize, den: usize| if n == 0 { 0 } else { gaps[(n - 1) * num / den] };
+    let median_gap = q(1, 2);
+    let pace_flagged = n >= PACE_MIN_MOVES && (median_gap <= 1 || q(3, 4) - q(1, 4) <= 1);
+    Ok(Replay {
+        revenue: r.revenue,
+        stock_cost: r.stock_cost,
+        profit,
+        served: r.served,
+        skipped: r.skipped,
+        binned: r.binned,
+        moves: log.len,
+        serving_tenths,
+        median_gap,
+        pace_flagged,
+    })
+}
+
+/// Nicknames: 1 to 16 bytes of letters, digits, space, dot, dash or
+/// underscore, not starting with a space, zero-padded.
+pub fn valid_nickname(name: &[u8; 16]) -> bool {
+    let len = name.iter().position(|b| *b == 0).unwrap_or(16);
+    len > 0
+        && name[0] != b' '
+        && name[..len].iter().all(|b| b.is_ascii_alphanumeric() || b" ._-".contains(b))
+        && name[len..].iter().all(|b| *b == 0)
+}
 
 impl Run {
     #[allow(clippy::too_many_arguments)]
@@ -413,6 +526,144 @@ mod tests {
         assert_eq!(code(run.settle(T0 + 599)), e(StallError::ShiftNotOver));
         run.settle(T0 + 600).unwrap();
         assert_eq!(run.profit, -5);
+    }
+
+    /// Plays moves through apply + record (as the ER does), one slot step apart.
+    fn play(run: &mut Run, log: &mut RunLog, moves: &[(Op, u8)], now: i64, slot: &mut u64, step: u64) {
+        for (op, arg) in moves {
+            run.check_seq(run.move_count).unwrap();
+            run.apply(*op, *arg, now).unwrap();
+            run.record(log, *op, *arg, now, *slot);
+            *slot += step;
+        }
+    }
+
+    fn played_combo_run(step: u64) -> (Day, Run, RunLog) {
+        let day = day_with([2, 3, 4, 5, 6, 7], [0, 0, 0, 0, 0, 1], 201);
+        let mut run = new_run(&day);
+        let mut log = RunLog { run: Pubkey::default(), len: 0, bump: 0, moves: [0; LOG_BYTES] };
+        let mut slot = 1_000u64;
+        let mut moves = vec![];
+        for ing in [SKEWER, CHILI, RICE, TEA] {
+            moves.push((Op::BuyUp, ing));
+            moves.push((Op::BuyUp, ing));
+        }
+        moves.push((Op::Open, 0));
+        for _ in 0..2 {
+            for ing in [SKEWER, CHILI, RICE, TEA] {
+                moves.push((Op::Add, ing));
+            }
+            moves.push((Op::Serve, 1));
+        }
+        for _ in 0..15 {
+            moves.push((Op::Skip, 0));
+        }
+        play(&mut run, &mut log, &moves, T0, &mut slot, step);
+        run.settle(T0 + 60).unwrap();
+        (day, run, log)
+    }
+
+    #[test]
+    fn replay_matches_a_played_run() {
+        let (day, run, log) = played_combo_run(40); // 0.4 s apart
+        let r = replay(&day, &run, &log).unwrap();
+        assert_eq!((r.revenue, r.stock_cost, r.profit, r.served, r.skipped, r.moves), (52, 36, 16, 2, 15, 34));
+        assert_eq!((r.median_gap, r.serving_tenths), (4, 25 * 4));
+        assert!(r.pace_flagged); // 25 serving moves exactly 0.4 s apart
+    }
+
+    #[test]
+    fn replay_rejects_tampering() {
+        let (day, run, log) = played_combo_run(40);
+        // A tampered log: one skip turned into a serve.
+        let mut bad = RunLog { run: log.run, len: log.len, bump: 0, moves: log.moves };
+        let i = 30usize;
+        let (_, arg, dt) = unpack(bad.word(i));
+        bad.moves[i * 2..i * 2 + 2].copy_from_slice(&pack(Op::Serve, arg, dt).to_le_bytes());
+        assert_eq!(code(replay(&day, &run, &bad).map(|_| ())), e(StallError::ReplayMismatch));
+        // A tampered result.
+        let mut rich = run.clone();
+        rich.revenue += 100;
+        rich.profit += 100;
+        assert_eq!(code(replay(&day, &rich, &log).map(|_| ())), e(StallError::ReplayMismatch));
+        // Another day's seed.
+        let mut other = day_with([2, 3, 4, 5, 6, 8], [0, 0, 0, 0, 0, 1], 201);
+        other.seed[31] = 9;
+        assert_eq!(code(replay(&other, &run, &log).map(|_| ())), e(StallError::ReplayMismatch));
+        // A shorter log.
+        let mut short = RunLog { run: log.run, len: log.len - 1, bump: 0, moves: log.moves };
+        short.len = log.len - 1;
+        assert_eq!(code(replay(&day, &run, &short).map(|_| ())), e(StallError::ReplayMismatch));
+        // Not settled yet.
+        let mut live = run.clone();
+        live.phase = phase::OPEN;
+        assert_eq!(code(replay(&day, &live, &log).map(|_| ())), e(StallError::WrongPhase));
+    }
+
+    #[test]
+    fn replay_checks_the_serving_span() {
+        // 25 serving moves 2.6 s apart = 65 s by the log, over 60 s + 3 s slack.
+        let (day, run, log) = played_combo_run(260);
+        assert_eq!(code(replay(&day, &run, &log).map(|_| ())), e(StallError::ReplayMismatch));
+        // 2.5 s apart = 62.5 s: inside the slack.
+        let (day, run, log) = played_combo_run(250);
+        assert_eq!(replay(&day, &run, &log).unwrap().serving_tenths, 625);
+    }
+
+    #[test]
+    fn pace_flag_is_off_for_uneven_gaps() {
+        let day = day_with([2, 3, 4, 5, 6, 7], [1, 0, 0, 0, 0, 0], 201);
+        let mut run = new_run(&day);
+        let mut log = RunLog { run: Pubkey::default(), len: 0, bump: 0, moves: [0; LOG_BYTES] };
+        let mut slot = 0u64;
+        play(&mut run, &mut log, &[(Op::Open, 0)], T0, &mut slot, 10);
+        for i in 0..30u64 {
+            // Gaps of 0.2 to 1.1 s, like a person reading tickets.
+            play(&mut run, &mut log, &[(Op::Skip, 0)], T0, &mut slot, 20 + (i * 37) % 90);
+        }
+        run.settle(T0 + 60).unwrap();
+        let r = replay(&day, &run, &log).unwrap();
+        assert!(!r.pace_flagged, "{r:?}");
+    }
+
+    #[test]
+    fn board_keeps_the_best_twenty() {
+        use crate::state::{Board, BoardEntry, BOARD_SIZE};
+        use anchor_lang::Space;
+        let mut b = Board { version: 1, day: 20261219, seed_source: 1, verified_runs: 0, bump: 0, reserved: [0; 32], entries: vec![] };
+        assert_eq!(Board::INIT_SPACE, 1 + 4 + 1 + 4 + 1 + 32 + 4 + BOARD_SIZE * BoardEntry::INIT_SPACE);
+        let entry = |profit: i32, flagged: bool, at: i64| BoardEntry { profit, pace_flagged: flagged, verified_at: at, ..Default::default() };
+        assert_eq!(b.insert(entry(10, false, 1)), Some(1));
+        assert_eq!(b.insert(entry(30, false, 2)), Some(1));
+        assert_eq!(b.insert(entry(99, true, 3)), Some(3)); // flagged pace ranks below
+        assert_eq!(b.insert(entry(10, false, 4)), Some(3)); // tie: the earlier run stays ahead
+        assert_eq!(b.entries.len(), 4);
+        for i in 0..30 {
+            b.insert(entry(-50 + i, false, 10 + i as i64));
+        }
+        assert_eq!(b.entries.len(), BOARD_SIZE);
+        let profits: Vec<i32> = b.entries.iter().map(|e| e.profit).collect();
+        assert_eq!(&profits[..4], &[30, 10, 10, -21]);
+        assert!(b.entries.windows(2).all(|w| !Board::better_for_test(&w[1], &w[0])));
+        assert_eq!(b.insert(entry(-100, false, 99)), None);
+        assert_eq!(b.entries[BOARD_SIZE - 1].profit, -37);
+    }
+
+    #[test]
+    fn nicknames() {
+        let n = |s: &str| {
+            let mut a = [0u8; 16];
+            a[..s.len()].copy_from_slice(s.as_bytes());
+            a
+        };
+        assert!(valid_nickname(&n("Toyyib")));
+        assert!(valid_nickname(&n("night_owl-2.0 x")));
+        assert!(!valid_nickname(&n("")));
+        assert!(!valid_nickname(&n(" lead")));
+        assert!(!valid_nickname(&n("<script>")));
+        let mut gap = n("ab");
+        gap[5] = b'c';
+        assert!(!valid_nickname(&gap));
     }
 
     #[test]

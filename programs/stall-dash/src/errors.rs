@@ -61,4 +61,18 @@ pub enum StallError {
     TooManyRuns,
     #[msg("Signer is not this run's player or session key")]
     NotYourRun,
+    #[msg("Replaying the move log does not give this run's result")]
+    ReplayMismatch, // 7028
+    #[msg("This run is already verified")]
+    AlreadyVerified,
+    #[msg("Unknown stall upgrade")]
+    BadCosmetic, // 7030
+    #[msg("You already own this upgrade")]
+    AlreadyOwned,
+    #[msg("Not enough Stall Shares")]
+    NotEnoughShares,
+    #[msg("Nickname: 1 to 16 letters, digits, space, dot, dash or underscore")]
+    BadNickname,
+    #[msg("Feedback: fun 1 to 5, the other answers 1 (yes) or 2 (no), after a finished shift")]
+    BadFeedback,
 }

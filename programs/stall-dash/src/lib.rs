@@ -9,6 +9,7 @@
 //! RunLog back to Solana and undelegates them.
 
 use anchor_lang::prelude::*;
+use anchor_spl::token::{self, Burn, MintTo};
 use ephemeral_rollups_sdk::anchor::ephemeral;
 use ephemeral_rollups_sdk::cpi::DelegateConfig;
 use ephemeral_rollups_sdk::ephem::MagicIntentBundleBuilder;
@@ -242,6 +243,140 @@ pub mod stall_dash {
             &[LOG_SEED, run_key.as_ref()],
             DelegateConfig { validator, ..Default::default() },
         )?;
+        Ok(())
+    }
+
+    // ------------------------------------------------------------ base-layer finish
+
+    /// Once settle has committed a run back to Solana: replay its move log on
+    /// the Day's market with the same rules as the ER moves. If it matches,
+    /// mint max(profit, 0) STALL to the player (the mint authority is the
+    /// Config PDA, so nothing else can mint), add the shift to the player's
+    /// Stall and to the day's board. Anyone can send it (the sponsor does after
+    /// each shift); it runs once per run.
+    pub fn verify_run(ctx: Context<VerifyRun>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let a = &mut *ctx.accounts;
+        require!(a.run.finish_flags & finish::VERIFIED == 0, StallError::AlreadyVerified);
+        let r = game::replay(&a.day, &a.run, &a.log)?;
+
+        let shares = a.run.shares_earned();
+        if shares > 0 {
+            let bump = [a.config.bump];
+            let seeds: &[&[u8]] = &[CONFIG_SEED, &bump];
+            token::mint_to(
+                CpiContext::new_with_signer(
+                    a.token_program.key(),
+                    MintTo {
+                        mint: a.mint.to_account_info(),
+                        to: a.player_shares.to_account_info(),
+                        authority: a.config.to_account_info(),
+                    },
+                    &[seeds],
+                ),
+                shares,
+            )?;
+        }
+
+        let s = &mut a.stall;
+        if s.shifts == 0 || r.profit > s.best_profit {
+            s.best_profit = r.profit;
+        }
+        s.lifetime_profit = s.lifetime_profit.saturating_add(r.profit as i64);
+        s.shifts = s.shifts.saturating_add(1);
+
+        let b = &mut a.board;
+        if b.version == 0 {
+            b.version = LAYOUT_VERSION;
+            b.day = a.run.day;
+            b.seed_source = a.day.seed_source;
+            b.bump = ctx.bumps.board;
+        }
+        b.verified_runs += 1;
+        let rank = b.insert(BoardEntry {
+            player: a.run.player,
+            run: a.run.key(),
+            profit: r.profit,
+            served: r.served,
+            moves: r.moves,
+            pace_flagged: r.pace_flagged,
+            verified_at: now,
+        });
+        a.run.finish_flags |= finish::VERIFIED | if r.pace_flagged { finish::PACE_FLAGGED } else { 0 };
+        msg!(
+            "Verified: replay of {} moves matches, profit {}, minted {} STALL, board rank {} of {}, median gap {} tenths{}",
+            r.moves,
+            r.profit,
+            shares,
+            rank.unwrap_or(0),
+            b.verified_runs,
+            r.median_gap,
+            if r.pace_flagged { ", pace flagged" } else { "" }
+        );
+        Ok(())
+    }
+
+    /// Read-only: replays a settled run's log and fails with ReplayMismatch if
+    /// it does not give the committed result. Free to run as a simulation.
+    pub fn check_run(ctx: Context<CheckRun>) -> Result<()> {
+        let r = game::replay(&ctx.accounts.day, &ctx.accounts.run, &ctx.accounts.log)?;
+        msg!(
+            "Replay OK: {} moves, revenue {} stock cost {} profit {}, served {}, serving span {} tenths, median gap {} tenths{}",
+            r.moves,
+            r.revenue,
+            r.stock_cost,
+            r.profit,
+            r.served,
+            r.serving_tenths,
+            r.median_gap,
+            if r.pace_flagged { ", pace flagged" } else { "" }
+        );
+        Ok(())
+    }
+
+    /// Burn STALL for a stall upgrade (0 lanterns 50, 1 signboard 120,
+    /// 2 awning colour 250). Signed by the player's burner key.
+    pub fn upgrade_stall(ctx: Context<UpgradeStall>, cosmetic: u8) -> Result<()> {
+        let a = &mut *ctx.accounts;
+        let price = *COSMETIC_PRICES.get(cosmetic as usize).ok_or(StallError::BadCosmetic)?;
+        let bit = 1u32 << cosmetic;
+        require!(a.stall.cosmetics & bit == 0, StallError::AlreadyOwned);
+        require!(a.player_shares.amount >= price, StallError::NotEnoughShares);
+        token::burn(
+            CpiContext::new(
+                a.token_program.key(),
+                Burn {
+                    mint: a.mint.to_account_info(),
+                    from: a.player_shares.to_account_info(),
+                    authority: a.player.to_account_info(),
+                },
+            ),
+            price,
+        )?;
+        a.stall.cosmetics |= bit;
+        msg!("Upgrade {} bought: burned {} STALL", cosmetic, price);
+        Ok(())
+    }
+
+    /// The name shown on the board. Signed by the player's burner key.
+    pub fn set_nickname(ctx: Context<PlayerStall>, nickname: [u8; 16]) -> Result<()> {
+        require!(game::valid_nickname(&nickname), StallError::BadNickname);
+        ctx.accounts.stall.nickname = nickname;
+        Ok(())
+    }
+
+    /// Optional feedback after a verified shift: fun 1-5, clear in 5 seconds
+    /// (1 yes, 2 no), would play again (1 yes, 2 no). Signed by the burner.
+    pub fn leave_feedback(ctx: Context<PlayerStall>, fun: u8, clear: u8, again: u8) -> Result<()> {
+        let s = &mut ctx.accounts.stall;
+        require!(
+            s.shifts > 0 && (1..=5).contains(&fun) && (1..=2).contains(&clear) && (1..=2).contains(&again),
+            StallError::BadFeedback
+        );
+        s.feedback_fun = fun;
+        s.feedback_clear = clear;
+        s.feedback_again = again;
+        s.feedback_at = Clock::get()?.unix_timestamp;
         Ok(())
     }
 

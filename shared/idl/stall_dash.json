@@ -134,6 +134,68 @@
       ]
     },
     {
+      "name": "check_run",
+      "docs": [
+        "Read-only: replays a settled run's log and fails with ReplayMismatch if",
+        "it does not give the committed result. Free to run as a simulation."
+      ],
+      "discriminator": [
+        255,
+        38,
+        70,
+        232,
+        186,
+        225,
+        12,
+        145
+      ],
+      "accounts": [
+        {
+          "name": "run"
+        },
+        {
+          "name": "log",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  111,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "run"
+              }
+            ]
+          }
+        },
+        {
+          "name": "day",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  97,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "run.day",
+                "account": "Run"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "create_day",
       "docs": [
         "Anyone (the sponsor, normally) opens today's or tomorrow's Day, UTC."
@@ -724,6 +786,65 @@
       ]
     },
     {
+      "name": "leave_feedback",
+      "docs": [
+        "Optional feedback after a verified shift: fun 1-5, clear in 5 seconds",
+        "(1 yes, 2 no), would play again (1 yes, 2 no). Signed by the burner."
+      ],
+      "discriminator": [
+        53,
+        8,
+        142,
+        245,
+        88,
+        216,
+        66,
+        160
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "signer": true
+        },
+        {
+          "name": "stall",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  97,
+                  108,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "player"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "fun",
+          "type": "u8"
+        },
+        {
+          "name": "clear",
+          "type": "u8"
+        },
+        {
+          "name": "again",
+          "type": "u8"
+        }
+      ]
+    },
+    {
       "name": "open_stall",
       "discriminator": [
         147,
@@ -1115,6 +1236,61 @@
       ]
     },
     {
+      "name": "set_nickname",
+      "docs": [
+        "The name shown on the board. Signed by the player's burner key."
+      ],
+      "discriminator": [
+        213,
+        22,
+        78,
+        19,
+        90,
+        40,
+        35,
+        13
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "signer": true
+        },
+        {
+          "name": "stall",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  97,
+                  108,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "player"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "nickname",
+          "type": {
+            "array": [
+              "u8",
+              16
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "settle",
       "docs": [
         "After 60 s (ER clock): profit = revenue - stock cost, then commit Run",
@@ -1199,6 +1375,140 @@
       ]
     },
     {
+      "name": "upgrade_stall",
+      "docs": [
+        "Burn STALL for a stall upgrade (0 lanterns 50, 1 signboard 120,",
+        "2 awning colour 250). Signed by the player's burner key."
+      ],
+      "discriminator": [
+        81,
+        147,
+        15,
+        183,
+        114,
+        67,
+        118,
+        217
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "signer": true
+        },
+        {
+          "name": "stall",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  97,
+                  108,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "player"
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "writable": true
+        },
+        {
+          "name": "player_shares",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "player"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "cosmetic",
+          "type": "u8"
+        }
+      ]
+    },
+    {
       "name": "use_fallback_seed",
       "docs": [
         "Visible fallback when VRF has not answered: reuse the latest earlier",
@@ -1268,9 +1578,238 @@
           "type": "u32"
         }
       ]
+    },
+    {
+      "name": "verify_run",
+      "docs": [
+        "Once settle has committed a run back to Solana: replay its move log on",
+        "the Day's market with the same rules as the ER moves. If it matches,",
+        "mint max(profit, 0) STALL to the player (the mint authority is the",
+        "Config PDA, so nothing else can mint), add the shift to the player's",
+        "Stall and to the day's board. Anyone can send it (the sponsor does after",
+        "each shift); it runs once per run."
+      ],
+      "discriminator": [
+        22,
+        196,
+        183,
+        200,
+        183,
+        232,
+        150,
+        234
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "run",
+          "docs": [
+            "Only this program can write a Run, so the owner check (Account) is the",
+            "first line against a forged score; the seeds tie it to its player and day."
+          ],
+          "writable": true
+        },
+        {
+          "name": "log",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  111,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "run"
+              }
+            ]
+          }
+        },
+        {
+          "name": "day",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  97,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "run.day",
+                "account": "Run"
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "stall",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  97,
+                  108,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "run.player",
+                "account": "Run"
+              }
+            ]
+          }
+        },
+        {
+          "name": "board",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  111,
+                  97,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "run.day",
+                "account": "Run"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "writable": true
+        },
+        {
+          "name": "player"
+        },
+        {
+          "name": "player_shares",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "player"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
     }
   ],
   "accounts": [
+    {
+      "name": "Board",
+      "discriminator": [
+        79,
+        48,
+        160,
+        63,
+        153,
+        132,
+        240,
+        56
+      ]
+    },
     {
       "name": "Config",
       "discriminator": [
@@ -1477,9 +2016,145 @@
       "code": 7027,
       "name": "NotYourRun",
       "msg": "Signer is not this run's player or session key"
+    },
+    {
+      "code": 7028,
+      "name": "ReplayMismatch",
+      "msg": "Replaying the move log does not give this run's result"
+    },
+    {
+      "code": 7029,
+      "name": "AlreadyVerified",
+      "msg": "This run is already verified"
+    },
+    {
+      "code": 7030,
+      "name": "BadCosmetic",
+      "msg": "Unknown stall upgrade"
+    },
+    {
+      "code": 7031,
+      "name": "AlreadyOwned",
+      "msg": "You already own this upgrade"
+    },
+    {
+      "code": 7032,
+      "name": "NotEnoughShares",
+      "msg": "Not enough Stall Shares"
+    },
+    {
+      "code": 7033,
+      "name": "BadNickname",
+      "msg": "Nickname: 1 to 16 letters, digits, space, dot, dash or underscore"
+    },
+    {
+      "code": 7034,
+      "name": "BadFeedback",
+      "msg": "Feedback: fun 1 to 5, the other answers 1 (yes) or 2 (no), after a finished shift"
     }
   ],
   "types": [
+    {
+      "name": "Board",
+      "docs": [
+        "[\"board\", yyyymmdd u32 LE]: the day's top verified runs. Only `verify_run`",
+        "writes it, after replaying the run's log. A fallback day's board says so."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "day",
+            "type": "u32"
+          },
+          {
+            "name": "seed_source",
+            "docs": [
+              "The day's seed source (1 VRF, 2 fallback), so fallback boards stay apart."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "verified_runs",
+            "docs": [
+              "Every run verified this day, on the board or not."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "reserved",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "entries",
+            "docs": [
+              "Best first: normal pace before flagged pace, then higher profit, then",
+              "earlier. A Vec so Borsh builds it on the heap: a fixed array of 20 put",
+              "a 5 KB frame on the 4 KB SBPF stack and corrupted the signer seeds."
+            ],
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "BoardEntry"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "BoardEntry",
+      "docs": [
+        "One verified run on a day's board."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "player",
+            "type": "pubkey"
+          },
+          {
+            "name": "run",
+            "type": "pubkey"
+          },
+          {
+            "name": "profit",
+            "type": "i32"
+          },
+          {
+            "name": "served",
+            "type": "u16"
+          },
+          {
+            "name": "moves",
+            "type": "u16"
+          },
+          {
+            "name": "pace_flagged",
+            "type": "bool"
+          },
+          {
+            "name": "verified_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
     {
       "name": "Config",
       "docs": [
@@ -1966,11 +2641,41 @@
             "type": "u8"
           },
           {
+            "name": "best_profit",
+            "docs": [
+              "Best verified profit (valid once `shifts` > 0)."
+            ],
+            "type": "i32"
+          },
+          {
+            "name": "feedback_fun",
+            "docs": [
+              "Latest end-of-shift feedback: fun 1-5; clear in 5 s and would play",
+              "again as 1 yes / 2 no; 0 = not answered."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "feedback_clear",
+            "type": "u8"
+          },
+          {
+            "name": "feedback_again",
+            "type": "u8"
+          },
+          {
+            "name": "feedback_at",
+            "type": "i64"
+          },
+          {
             "name": "reserved",
+            "docs": [
+              "Cut from 64 bytes when the fields above were added (same account size)."
+            ],
             "type": {
               "array": [
                 "u8",
-                64
+                49
               ]
             }
           }

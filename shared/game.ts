@@ -208,3 +208,51 @@ function structuredCloneSafe(s: RunState): RunState {
 
 export const canMake = (s: RunState, dish: number) =>
   recipeIngredients(dish).every((i) => s.stock[i] > 0 || s.plate & bit(i));
+
+// ------------------------------------------------------------------ replay (mirror of game.rs `replay`)
+
+/** Serving span over 60 s allowed by the replay (REPLAY_SLACK_TENTHS in game.rs). */
+export const REPLAY_SLACK_TENTHS = 30;
+export const PACE_MIN_MOVES = 20;
+
+export type ReplayResult = {
+  ok: boolean;
+  why?: string;
+  state: RunState;
+  profit: number;
+  servingTenths: number;
+  medianGap: number;
+  paceFlagged: boolean;
+};
+
+/** Replays a packed log from a fresh run (same rules as the program) and returns
+ *  the result plus the pace numbers `verify_run` computes. */
+export function replayLog(seed: number[], p: number[], weights: number[], crowd: number, moves: { op: Op; arg: number; dt: number }[]): ReplayResult {
+  const st = newRun(seed, p, weights, crowd);
+  const gaps: number[] = [];
+  let servingTenths = 0;
+  for (const [i, m] of moves.entries()) {
+    const serving = st.phase === "open";
+    const err = applyMove(st, m.op, m.arg, true);
+    if (err) return { ok: false, why: `move ${i} (${OP_NAMES[m.op]} ${m.arg}) breaks the rules: ${err}`, state: st, profit: 0, servingTenths, medianGap: 0, paceFlagged: false };
+    if (serving) {
+      servingTenths += m.dt;
+      gaps.push(m.dt);
+    }
+  }
+  gaps.sort((a, b) => a - b);
+  const n = gaps.length;
+  const q = (num: number, den: number) => (n === 0 ? 0 : gaps[Math.floor(((n - 1) * num) / den)]);
+  const medianGap = q(1, 2);
+  const paceFlagged = n >= PACE_MIN_MOVES && (medianGap <= 1 || q(3, 4) - q(1, 4) <= 1);
+  const tooLong = servingTenths > SHIFT_SECONDS * 10 + REPLAY_SLACK_TENTHS;
+  return {
+    ok: !tooLong,
+    why: tooLong ? "serving moves run past the 60 s shift" : undefined,
+    state: st,
+    profit: st.revenue - st.stockCost,
+    servingTenths,
+    medianGap,
+    paceFlagged,
+  };
+}
