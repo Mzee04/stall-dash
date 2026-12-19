@@ -1,0 +1,10 @@
+API https://stall-dash.vercel.app
+burner C5VhBtRYmZiZ68MTWfAhWourYeDwNYhuXSie3GVwHRMm  session A9iUpCavgZTxj7u9r2hUYGXaUdtujEzWvGy8LebDeZnP
+POST /api/setup -> 200 ready
+day 20261219 (seed source 1), nonce 0, 1 transaction(s), API answered in 1260 ms
+setup tx (953 bytes): https://explorer.solana.com/tx/4i1eZCRmZ4kjUV83wf6RhhMjyoJeCDACj2MCEDW9QJz2YCZwkpouZCDom7ExwBbrjKE5TfsER6qwp6PCPgojPTkJ?cluster=devnet
+run owner on Solana: Delegation Program (delegated)
+ER serves the run 4.4 s after the first API call
+open_stall: ok 248 ms  https://explorer.solana.com/tx/4h7J7YeZn9YStCUTh9ujaP3fbU85X3NekfWzoALoEAmqDnCqpUorjJ333YFyf2m3xKwNhtjAczEXsRf5GmE1LtKo?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+settle: ok  https://explorer.solana.com/tx/3U6mZMvG8GRNxZWmRuZq1bA5c8czmerrqMXzrPFHXZxF5JtMRLKiaBqquQwJaeaG6yqoAfr7fLjdEXNXXMJChYPe?cluster=custom&customUrl=https%3A%2F%2Fdevnet-us.magicblock.app
+run back on Solana

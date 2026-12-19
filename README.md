@@ -16,7 +16,9 @@ Work in progress.
 - **M2** (web UI, sponsor): live at **https://stall-dash.vercel.app**, playable with no wallet and no popup (devnet).
   Local: `npm run dev:api` (sponsor key from `keys/`) and `npm run dev`. Checks: `npx ts-node scripts/check-run.ts <run>`,
   `npx ts-node scripts/simulate-balance.ts`, `npx ts-node scripts/day-status.ts`.
-- Next: M3 STALL mint, `verify_run`, leaderboard, Verify and "Try to break it" panels.
+- **M3** (market layer): `verify_run` replays every shift on-chain and mints its profit as STALL; daily board; Your stall
+  (Send, Upgrade, nickname); Verify panel; Try to break it. 104 STALL minted on devnet so far.
+- Next: M4 outside players and polish.
 
 ## Stack (pinned)
 

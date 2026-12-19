@@ -1,0 +1,7 @@
+Try to break it, live site https://stall-dash.vercel.app, Sat 19 Dec 2026 ~22:05 WAT (devnet, devnet-us ER)
+Buy 13 crates at once: 104c on a 100c budget => 7013 OverBudget (ER tx FmLNRk9HcE8jZfTBvpejjXBggqA4wCoyZf7ck8XPZ1HwuMbgsT9YNmjXGTu5hVDFCzd1mWagM5PAdpURoTc8ufN)
+Serve a customer before the stall opens => 7010 WrongPhase (ER tx 67AD84MPFtkqk35Yi7BtKfWuD7hdomCRksmz1vCmJb5uAfKuLG8sv8RLLRYrvA25roL9WNATFdZgXShijb8vakow)
+Buy on your stall with a stranger's key => 7027 NotYourRun (ER tx 35mrGDL7mutYDgLft63LfmLPpP58W97aYnMVMi8j7crFm5NQ9Uqry8owUWptB22dTgXp37znsvLHAAnRWe75cTYd)
+Hand the board a run account the program never wrote => 3002 AccountDiscriminatorMismatch (free simulation of createAccount + verify_run on devnet; nothing sent)
+Local dev, same day: a serve after the 60 s bell => 7015 ShiftOver (tried automatically at every bell)
+Stock cost before and after the attempts: 0 (the run is unchanged).

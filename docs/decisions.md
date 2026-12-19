@@ -206,3 +206,37 @@ Live checks (from Lagos):
   5tVFmf8nFTURc3dWarsdp4BtiSNUBywQ5zCZtrB4n5wH, HB7c3o5J8aDxjBM7SVQ66UgmSVtJ8fArXXiDygPdkGGf, left delegated with
   0 moves). Not my test burners. Likely an automated page load after each deploy (unconfirmed); each costs the sponsor
   a run. `scripts/list-runs.ts` lists a day's runs.
+
+## M3: market layer finish (Sat 19 Dec 2026)
+
+- **`verify_run`** (base layer, anyone can send it; the sponsor does after each shift via `/api/finish`, and
+  `scripts/finish-run.ts` is the crank): replays the packed move log on the Day's seed with the same rules as the ER
+  moves, then mints max(profit, 0) STALL (mint authority = Config PDA), updates the Stall (lifetime and best profit,
+  shifts) and the day's top-20 Board. Once per run. `check_run` is the same replay, read-only, used by "Re-check this run"
+  as a free simulation.
+- **Replay clock:** the ER clock (whole seconds) enforces 60 s. The replay also checks the serving span from the log's
+  slot times with 3 s of slack, because ER slots run about 1% over the nominal 10 ms (60.2 s and 60.5 s spans measured).
+- **Pace flag (heuristic, not proof):** a run with 20+ serving moves is flagged when the middle half of its move gaps
+  sits within 0.1 s, or the median gap is 0.1 s or less. Calibrated only on our own bot runs so far
+  (`scripts/pace-stats.ts`: DOM bot 0.4-0.5 s even gaps flagged; scripted e2e runs with uneven gaps not). Retune with M4
+  players. Flagged runs rank below normal-pace runs; they still mint.
+- **Board stack bug:** a `[BoardEntry; 20]` array put a 5,376-byte frame on the 4 KB SBPF stack. `anchor build` prints it
+  as "Error: ... overflows the maximum allowed frame space" but still succeeds; on devnet the corrupted frame made the
+  board's signer seeds invalid ("Could not create program address with signer seeds"). Entries are now a `Vec` (heap).
+  Check every build for "overflows".
+- **Upgrades:** 3pyx1XSntGHKoyDYuHBFWEX1GhgYUGLpCavfXQz1yeDRmWNWDRa1Sfbyjk4JgGkEhCzfFKtgX15XjTJsLNWqrumx and
+  5vAnLcJg6UKHbCtXEhL9uk3YHXNUMW1bonG2HkXd34pZT916Uy59KUoAgSRLDaHUBPSjbyvSfN6z5LDzLThvVoDe (`traces/m3-program-upgrade*.log`).
+  The loader refuses extensions under 10,240 bytes, so `deploy.sh` now extends first (32 KB, 0.23 + 0.08 SOL of rent).
+  Deployer 3.88 -> 3.64 SOL. Stall gained `best_profit` and feedback fields inside its reserved bytes (size unchanged, 151).
+- **Devnet evidence:** every settled run from 17-19 Dec verified (18 runs, all replays matched); 4 profitable runs minted
+  26 STALL each; STALL supply 104 (`traces/m3-finish-backfill.log`, `traces/m3-live-finish.log`). Live `/api/finish`
+  verified run Cef6NRi1 through the Vercel sponsor.
+- **Try to break it (live):** over-budget buy 7013, serve before opening 7010, stranger's key 7027, forged run account
+  3002 (simulated), serve after the bell 7015 (`traces/m3-live-try-to-break-it.log`). The run is unchanged after each.
+- **Send / Upgrade / nickname:** the sponsor builds the transaction and signs only as fee payer; the burner signs. Nickname
+  set live in local dev ("ClaudeTest" on today's board). Upgrade with 0 shares refused by the program (7032
+  NotEnoughShares); Send with 0 refused by the sponsor. **A successful Send and Upgrade is not tested yet:** no browser
+  key holds STALL (the four minted balances belong to e2e burners that were not saved).
+- **Open: today's market cannot make a profit.** Day 20261219 prices are 7,6,8,5,8,8; at those prices every dish's
+  ingredients cost as much as or more than its menu price (best margin 0: Tea and Skewer plate). The brief's target is
+  30-80 profit for a good basket. Needs a tuning decision (price range or menu prices) and a program upgrade.
