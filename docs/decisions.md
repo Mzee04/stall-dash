@@ -226,10 +226,10 @@ Live checks (from Lagos):
   Check every build for "overflows".
 - **Upgrades:** 3pyx1XSntGHKoyDYuHBFWEX1GhgYUGLpCavfXQz1yeDRmWNWDRa1Sfbyjk4JgGkEhCzfFKtgX15XjTJsLNWqrumx and
   5vAnLcJg6UKHbCtXEhL9uk3YHXNUMW1bonG2HkXd34pZT916Uy59KUoAgSRLDaHUBPSjbyvSfN6z5LDzLThvVoDe (`traces/m3-program-upgrade*.log`).
-  The loader refuses extensions under 10,240 bytes, so `deploy.sh` now extends first (32 KB, 0.23 + 0.08 SOL of rent).
-  Deployer 3.88 -> 3.64 SOL. Stall gained `best_profit` and feedback fields inside its reserved bytes (size unchanged, 151).
-- **Devnet evidence:** every settled run from 17-19 Dec verified (18 runs, all replays matched); 4 profitable runs minted
-  26 STALL each; STALL supply 104 (`traces/m3-finish-backfill.log`, `traces/m3-live-finish.log`). Live `/api/finish`
+  The loader refuses extensions under 10,240 bytes, so `deploy.sh` now extends first (by 32,768 bytes: 518,416 ->
+  551,184). Measured after M3: deployer 3.6447 SOL, sponsor 1.7031 SOL. Stall gained `best_profit` and feedback fields inside its reserved bytes (size unchanged, 151).
+- **Devnet evidence:** every settled run from 17-19 Dec verified, all replays matched: 19 runs (Board accounts: 10 on
+  17 Dec, 3 on 18 Dec, 6 on 19 Dec); 4 profitable runs minted 26 STALL each; STALL supply 104 (`getTokenSupply`) (`traces/m3-finish-backfill.log`, `traces/m3-live-finish.log`). Live `/api/finish`
   verified run Cef6NRi1 through the Vercel sponsor.
 - **Try to break it (live):** over-budget buy 7013, serve before opening 7010, stranger's key 7027, forged run account
   3002 (simulated), serve after the bell 7015 (`traces/m3-live-try-to-break-it.log`). The run is unchanged after each.
