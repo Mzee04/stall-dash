@@ -4,21 +4,58 @@
 
 **Stall Dash: Buy cheap. Serve fast. Keep the profit.**
 
-Solana Blitz v11 entry (MagicBlock, theme "Play the Market"). Devnet only.
+Name: Stall Dash
+
+Track: Solana Blitz v11: Play the Market
+
+Description:
+Stall Dash is a 60-second night-market stall game on Solana. Before each shift you buy stock at today's ingredient prices, which MagicBlock VRF draws along with today's crowd. Then you serve customers as fast as you can, and every stock, ingredient, serve and bin action is a free transaction on a MagicBlock Ephemeral Rollup. Your profit is your score, and you keep it as Stall Shares, an on-chain token in your wallet that you can hold, send or redeem for stall upgrades. No wallet install, no real money, no wager.
+
+## Play it (no wallet, no install)
+
+**https://stall-dash.vercel.app** on Solana devnet, in any browser, phone or desktop.
+
+1. Read today's chalkboard: six ingredient prices drawn by MagicBlock VRF, and what the crowd wants.
+2. Buy stock (or tap **Suggested basket**) within the 100-coin budget, then **OPEN STALL**.
+3. Serve for 60 seconds: tap a ticket's ingredients, then **SERVE**. Every tap is a real Ephemeral Rollup transaction.
+4. At the bell your profit is replayed on-chain and minted to you as STALL. Open **Verify this run** to check it yourself.
+5. Before a shift, open **Try to break it** and send real cheats; the program refuses each one.
+
+Judges: [JUDGES.md](JUDGES.md) has the 2-minute path, the rubric map, the MagicBlock integration table, measured numbers and limits.
+
+## How it works
+
+- **Day market (VRF).** Once a day `request_day_seed` asks MagicBlock VRF for a seed; the callback `seed_day` derives today's
+  prices (3-5 coins per ingredient), demand weights, crowd size and customer order from it, the same for everyone.
+- **Shift (Ephemeral Rollup + session keys).** A sponsor-paid setup creates the player's Stall, Run and move log and
+  delegates the Run and log to the devnet-us ER. A session key signs every move; the program checks budget, phase,
+  recipe and the 60-second clock on each one and packs it into a 2-byte log entry.
+- **Bell (Solana).** `settle` commits and undelegates the Run. `verify_run` replays the committed log, mints the profit
+  as STALL (an SPL token whose mint authority is a program PDA) and writes the day's board.
+- **Your stall.** Send STALL to any address; burn 50 / 120 / 250 STALL for lanterns, a signboard or an awning colour.
+
+## Evidence (devnet)
+
+| What | Where |
+|---|---|
+| Program | [8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG](https://explorer.solana.com/address/8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG?cluster=devnet) |
+| STALL mint | [FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3](https://explorer.solana.com/address/FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3?cluster=devnet) |
+| A full scripted shift, every signature | [traces/m1-e2e-run3.log](traces/m1-e2e-run3.log) |
+| VRF request and callback | [request](https://explorer.solana.com/tx/4bvF43nNqF1V3PNNua7a56QBUMsRjTeZrb2AkqwPuWb6MVyDQ99FgsR1NtbpLysQSY5JEeBzmpy5a6wzqUPjK391?cluster=devnet), [callback](https://explorer.solana.com/tx/2t6thKX264sKQwmsBeqyX4EZNfLgpmco9coF2LQsvGucwCtsvNThcfRSH7vm1192qB9GTxxzHUbojU4N9Zea9LgT?cluster=devnet) (day 20261217) |
+| Verify and mint (26 STALL) | [4aUqf8aC...](https://explorer.solana.com/tx/4aUqf8aCn18czzbFp8ZyDFfr2zsFSWDggdu6c5PzvyUTw6z5vFWwX84grPSJoKV2f1h9ewtoUuQsdJ3x3S8oSP7r?cluster=devnet) |
+| Send and Upgrade | PENDING |
+| Try to break it | [traces/m3-live-try-to-break-it.log](traces/m3-live-try-to-break-it.log) and the table in [JUDGES.md](JUDGES.md) |
+| Decisions, measurements, upgrades | [docs/decisions.md](docs/decisions.md) |
 
 ## Status
 
-Work in progress.
-- **M0** (setup, session-key spike): done.
-- **M1** (program core): done. `scripts/e2e.ts` plays a full 60-second shift on devnet: VRF day seed, setup, delegation to the ER,
-  session-key moves on the ER, rejected cheats, settle with commit and undelegate, and a replay check of the committed move log.
-  Evidence: [docs/decisions.md](docs/decisions.md), [traces/](traces/).
-- **M2** (web UI, sponsor): live at **https://stall-dash.vercel.app**, playable with no wallet and no popup (devnet).
-  Local: `npm run dev:api` (sponsor key from `keys/`) and `npm run dev`. Checks: `npx ts-node scripts/check-run.ts <run>`,
-  `npx ts-node scripts/simulate-balance.ts`, `npx ts-node scripts/day-status.ts`.
-- **M3** (market layer): `verify_run` replays every shift on-chain and mints its profit as STALL; daily board; Your stall
-  (Send, Upgrade, nickname); Verify panel; Try to break it. 104 STALL minted on devnet so far.
-- Next: M4 outside players and polish.
+- **M0-M3** done: program, ER moves with session keys, VRF day market, web app with a sponsor, live deploy, on-chain
+  replay, STALL mint, daily board, Your stall, Verify panel, Try to break it.
+- **M4** (in progress): wider price gap (3-5 coins from 20 Dec), end-of-shift feedback, outside players.
+- Next: M5 submission pack.
+
+Local: `npm run dev:api` (sponsor key from `keys/`) and `npm run dev`. Tests: `npm test` (Rust unit tests, codec check
+against Anchor's coder, typecheck, production build); `npx ts-node scripts/e2e.ts` plays one real shift on devnet.
 
 ## Stack (pinned)
 
@@ -50,4 +87,8 @@ cargo test -p stall-dash  # Rust unit tests (rules, market, log)
 npx ts-node scripts/e2e.ts              # one real shift end to end, prints Explorer links
 npx ts-node scripts/day-seed.ts         # today's VRF seed (or the visible fallback)
 npx ts-node scripts/settle-run.ts <run> # settle a run whose time is up (anyone can)
+npx ts-node scripts/finish-run.ts <run> # verify_run + mint for a settled run (anyone can)
+npx ts-node scripts/check-run.ts <run>  # replay a run's log offline and compare with the chain
+npx ts-node scripts/list-players.ts     # every stall: nickname, shifts, best profit, feedback
+npx ts-node -T scripts/tune-market.ts   # price-range balance simulation (1,000 simulated days)
 ```

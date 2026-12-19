@@ -326,6 +326,7 @@ function Bell() {
       <Minted />
       <button className="open-btn" onClick={() => void shift.again()}>Next shift</button>
       {!shift.nickname && shift.finish && <NicknameForm />}
+      {shift.finish && (shift.stall?.shifts ?? 0) > 0 && <Feedback />}
       <section className="panel">
         <h3>Today's board</h3>
         <Board highlight={shift.lastRun?.toBase58()} />
@@ -399,6 +400,66 @@ function NicknameForm() {
         <button className="ghost-btn" disabled={!ok || busy}>{busy ? "Saving…" : "Save"}</button>
       </div>
       {msg && <p className="err">{msg}</p>}
+    </form>
+  );
+}
+
+/** Optional 3-question prompt (brief section 9), saved on the player's Stall
+ *  by `leave_feedback`: fun 1-5, clear in 5 s and play again as 1 yes / 2 no. */
+function Feedback() {
+  const s = shift.stall;
+  const answered = (s?.feedbackFun ?? 0) > 0;
+  const [open, setOpen] = useState(!answered);
+  const [fun, setFun] = useState(0);
+  const [clear, setClear] = useState(0);
+  const [again, setAgain] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; sig?: string }>();
+  if (!open) {
+    return (
+      <p className="small muted">
+        {msg?.ok ? <>Thanks! Saved on Solana{msg.sig && <> · <a href={baseTxUrl(msg.sig)} target="_blank" rel="noreferrer">transaction ↗</a></>}. </> : "Feedback saved. "}
+        <button className="link-btn" onClick={() => setOpen(true)}>Change it</button>
+      </p>
+    );
+  }
+  const yesNo = (v: number, set: (n: number) => void, label: string) => (
+    <div className="choices" role="group" aria-label={label}>
+      {[["Yes", 1], ["No", 2]].map(([t, n]) => (
+        <button key={t} type="button" aria-pressed={v === n} className={v === n ? "on" : ""} onClick={() => set(n as number)}>{t}</button>
+      ))}
+    </div>
+  );
+  return (
+    <form className="panel feedback" onSubmit={async (e) => {
+      e.preventDefault();
+      setBusy(true);
+      try {
+        const sig = await shift.playerAction({ kind: "feedback", fun, clear, again });
+        setMsg({ ok: true, text: "", sig });
+        setOpen(false);
+      } catch (err: any) {
+        setMsg({ ok: false, text: String(err?.message ?? err) });
+      }
+      setBusy(false);
+    }}>
+      <h3>Quick feedback <span className="small muted">(optional, 3 taps)</span></h3>
+      <span>How fun was that?</span>
+      <div className="choices" role="group" aria-label="How fun was that, 1 to 5">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" aria-pressed={fun === n} className={fun === n ? "on" : ""} onClick={() => setFun(n)}>{n}</button>
+        ))}
+      </div>
+      <span>Did it make sense within 5 seconds?</span>
+      {yesNo(clear, setClear, "Did it make sense within 5 seconds")}
+      <span>Would you play again?</span>
+      {yesNo(again, setAgain, "Would you play again")}
+      <div className="row">
+        <button className="ghost-btn" disabled={busy || !fun || !clear || !again}>{busy ? "Saving…" : "Send feedback"}</button>
+        {answered && <button type="button" className="link-btn" onClick={() => setOpen(false)}>Cancel</button>}
+      </div>
+      <p className="small muted">Saved to your stall on Solana devnet with your nickname, if you set one. Nothing else is collected.</p>
+      {msg && !msg.ok && <p className="err small">{msg.text}</p>}
     </form>
   );
 }
