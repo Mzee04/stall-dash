@@ -35,5 +35,10 @@
     "ts-node": "10.9.2",
     "typescript": "~5.9.3",
     "vite": "8.4.4"
+  },
+  "overrides": {
+    "rpc-websockets": {
+      "uuid": "11.1.1"
+    }
   }
 }

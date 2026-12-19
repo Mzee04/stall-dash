@@ -285,8 +285,9 @@ export class Shift {
   // ---------------------------------------------------------------- setup
 
   private async setup() {
-    this.stage = this.day ? "connecting" : "seeding";
-    this.status = this.day ? "Setting up your stall on Solana…" : "Drawing today's market with MagicBlock VRF…";
+    // "seeding" only once the sponsor says today's market is still being drawn.
+    this.stage = "connecting";
+    this.status = "Setting up your stall on Solana…";
     this.emit();
     let unreachable = 0;
     let upstream = 0;

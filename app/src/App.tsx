@@ -113,7 +113,7 @@ function Chalkboard() {
             </a>
           </>
         ) : (
-          "Today's market: drawing…"
+          shift.stage === "seeding" ? "Today's market: drawing…" : "Today's market: loading…"
         )}
       </h2>
       {d?.seedSource === 2 && (

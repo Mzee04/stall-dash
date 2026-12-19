@@ -73,8 +73,16 @@ export async function ensureDay(dayId = utcDay(), prefetched?: DayAccount | null
   const day = prefetched !== undefined ? prefetched : await fetchDecoded<DayAccount>(base, "Day", dayKey);
   if (!day) {
     const create = await program.methods.createDay(dayId).accountsPartial({ payer: sponsor.publicKey, day: dayKey }).instruction();
-    const sig = await sendBySponsor([create, await request()]);
-    return { status: "seeding", dayId, action: "vrf-request-1", sig, fallbackInS: FALLBACK_AFTER_S };
+    try {
+      const sig = await sendBySponsor([create, await request()]);
+      return { status: "seeding", dayId, action: "vrf-request-1", sig, fallbackInS: FALLBACK_AFTER_S };
+    } catch (e) {
+      // Two first-of-the-day setups at once: the other one created the Day
+      // ("account already in use"). Carry on with that Day.
+      const created = await fetchDecoded<DayAccount>(base, "Day", dayKey);
+      if (!created) throw e;
+      return ensureDay(dayId, created);
+    }
   }
   if (day.seedSource !== 0) return { status: "ready", day };
 
