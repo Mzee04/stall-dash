@@ -201,3 +201,8 @@ Live checks (from Lagos):
 - Phone size, Android Chrome emulation (375x812, touch): buying and the first serve by real taps, rest by the DOM bot:
   61 moves, median 272 ms, profit -20; replay matches, 60.5 s of serving (`traces/m2-live-android-shift-check.log`).
 - Not done: real iPhone Safari (no Xcode on this Mac for the iOS Simulator) and a real Android phone.
+- Seen, not yet explained: right after production deploys, two page loads from Vercel's sfo1 edge call `/api/setup`
+  within a second of each other (09:41:26 UTC, a Day-creation race at 09:44:06, and two runs at about 09:49:
+  5tVFmf8nFTURc3dWarsdp4BtiSNUBywQ5zCZtrB4n5wH, HB7c3o5J8aDxjBM7SVQ66UgmSVtJ8fArXXiDygPdkGGf, left delegated with
+  0 moves). Not my test burners. Likely an automated page load after each deploy (unconfirmed); each costs the sponsor
+  a run. `scripts/list-runs.ts` lists a day's runs.
