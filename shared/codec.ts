@@ -149,7 +149,7 @@ export type RunAccount = {
 
 export type DayAccount = {
   version: number; day: number; prevDay: number; seed: number[]; seedSource: number; fallbackFrom: number;
-  requestCount: number; lastRequestAt: number; createdAt: number; seededAt: number; prices: number[];
+  requestCount: number; lastRequestAt: number; createdAt: number; seededAt: number; prices: number[]; priceRule: number;
   demand: number[]; crowdSize: number; runs: number; bump: number;
 };
 

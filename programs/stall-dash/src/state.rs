@@ -102,7 +102,11 @@ pub struct Day {
     /// Runs created on this day.
     pub runs: u32,
     pub bump: u8,
-    pub reserved: [u8; 64],
+    /// Which price rule set `prices` (market::PRICE_RULE): 0 for days seeded
+    /// before 20 Dec 2026 (2..=8 coins), 1 after (3..=5 coins).
+    pub price_rule: u8,
+    /// Cut from 64 bytes when `price_rule` was added (same account size).
+    pub reserved: [u8; 63],
 }
 
 /// ["stall", player]: the player's profile on the base layer.

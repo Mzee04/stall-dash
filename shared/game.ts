@@ -31,7 +31,17 @@ export const recipeIngredients = (dish: number) =>
 
 // ------------------------------------------------------------------ market
 
-export const prices = (seed: ArrayLike<number>) => Array.from({ length: 6 }, (_, i) => 2 + (seed[i] % 7));
+/** Wholesale price rules, by Day.priceRule. Rule 0 (launch, 2-8 coins) ran
+ *  until 19 Dec 2026; rule 1 (3-5 coins) from 20 Dec keeps every dish at or
+ *  above cost on every draw. Each Day stores its prices; this re-derives them. */
+export const PRICE_RULES = [
+  { min: 2, spread: 7, label: "2-8 coins (launch rule, to 19 Dec)" },
+  { min: 3, spread: 3, label: "3-5 coins" },
+] as const;
+export const PRICE_RULE = 1;
+export const pricesFor = (rule: number, seed: ArrayLike<number>) =>
+  Array.from({ length: 6 }, (_, i) => PRICE_RULES[rule].min + (seed[i] % PRICE_RULES[rule].spread));
+export const prices = (seed: ArrayLike<number>) => pricesFor(PRICE_RULE, seed);
 export const demand = (seed: ArrayLike<number>) => Array.from({ length: 6 }, (_, d) => 1 + (seed[6 + d] % 9));
 /** 201 to 255: more than a 200-move shift can draw, so the line never runs dry
  *  (M1 used 40 to 60; see scripts/simulate-balance.ts). */

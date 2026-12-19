@@ -436,6 +436,7 @@ function VerifyPanel() {
       <dl>
         <dt>Program</dt><dd><a href={baseAddrUrl(PROGRAM_ID)} target="_blank" rel="noreferrer">{short(PROGRAM_ID.toBase58())} ↗</a></dd>
         <dt>Day</dt><dd><a href={baseAddrUrl(dayPda(shift.dayId))} target="_blank" rel="noreferrer">{shift.dayId} ↗</a> · seed from {d?.seedSource === 1 ? "MagicBlock VRF" : d?.seedSource === 2 ? "fallback (labelled)" : "…"}</dd>
+        {d && d.seedSource !== 0 && <><dt>Prices</dt><dd>{G.PRICE_RULES[d.priceRule]?.label ?? `rule ${d.priceRule}`}, <code>{G.PRICE_RULES[d.priceRule]?.min} + seed byte mod {G.PRICE_RULES[d.priceRule]?.spread}</code></dd></>}
         {shift.vrfRequestSig && <><dt>VRF request</dt><dd><a href={baseTxUrl(shift.vrfRequestSig)} target="_blank" rel="noreferrer">{short(shift.vrfRequestSig)} ↗</a></dd></>}
         {shift.seedSig && <><dt>{d?.seedSource === 2 ? "Fallback seed" : "VRF callback"}</dt><dd><a href={baseTxUrl(shift.seedSig)} target="_blank" rel="noreferrer">{short(shift.seedSig)} ↗</a></dd></>}
         {shift.setupSig && <><dt>Delegation</dt><dd><a href={baseTxUrl(shift.setupSig)} target="_blank" rel="noreferrer">{short(shift.setupSig)} ↗</a> (setup: session key, run, delegate to the ER)</dd></>}

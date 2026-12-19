@@ -456,6 +456,7 @@ fn apply_seed(day: &mut Day, seed: [u8; 32], source: u8, from: u32, now: i64) {
     day.fallback_from = from;
     day.seeded_at = now;
     day.prices = market::prices(&seed);
+    day.price_rule = market::PRICE_RULE;
     day.demand = market::demand(&seed);
     day.crowd_size = market::crowd_size(&seed);
 }

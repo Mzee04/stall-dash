@@ -317,7 +317,7 @@ mod tests {
 
     fn day_with(prices: [u8; 6], demand: [u8; 6], crowd: u8) -> Day {
         let mut seed = [0u8; 32];
-        seed[..6].copy_from_slice(&prices.map(|p| p - 2));
+        seed[..6].copy_from_slice(&prices.map(|p| p.wrapping_sub(crate::market::PRICE_MIN)));
         Day {
             version: 1,
             day: 20261218,
@@ -334,7 +334,8 @@ mod tests {
             crowd_size: crowd,
             runs: 0,
             bump: 255,
-            reserved: [0; 64],
+            price_rule: crate::market::PRICE_RULE,
+            reserved: [0; 63],
         }
     }
 

@@ -75,7 +75,7 @@ async function main() {
   console.log(`    prices:  ${G.INGREDIENTS.map((n, i) => `${n} ${prices[i]}`).join(" | ")}`);
   console.log(`    crowd wants: ${G.topDishes(demand).map((d) => `${G.DISHES[d]} (${demand[d]})`).join(", ")}; crowd ${day.crowdSize} customers`);
   check(
-    JSON.stringify(G.prices(seed)) === JSON.stringify(prices) &&
+    JSON.stringify(G.pricesFor(day.priceRule ?? 0, seed)) === JSON.stringify(prices) &&
       JSON.stringify(G.demand(seed)) === JSON.stringify(demand) &&
       G.crowdSize(seed) === day.crowdSize,
     "shared/game.ts derives the same prices, demand and crowd size as the program",

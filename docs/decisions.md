@@ -240,3 +240,27 @@ Live checks (from Lagos):
 - **Open: today's market cannot make a profit.** Day 20261219 prices are 7,6,8,5,8,8; at those prices every dish's
   ingredients cost as much as or more than its menu price (best margin 0: Tea and Skewer plate). The brief's target is
   30-80 profit for a good basket. Needs a tuning decision (price range or menu prices) and a program upgrade.
+
+## M4: wider price gap (Sat 19 Dec 2026, 23:40 WAT)
+
+- **Problem:** with the brief's starting rule (`2 + seed mod 7`, 2-8 coins) and its menu, day 20261219 drew prices
+  7,6,8,5,8,8 and no dish sold above its ingredient cost. Over 1,000 simulated days the Suggested basket made a profit on
+  only 49.9% of days, median 0 (`npx ts-node -T scripts/tune-market.ts`, `traces/m4-tune-market.log`).
+- **Decision (user, 19 Dec):** widen the gap between menu and wholesale prices. Section 5 of the brief calls these
+  starting values to tune and record. Only the price range changed: **`price_i = 3 + (seed byte mod 3)`, 3-5 coins.**
+  The menu is unchanged, so every run already verified still replays.
+- **Guarantee:** on every one of the 3^6 possible price draws, Tea at worst breaks even and every other dish keeps 2 or
+  more coins of margin (unit test `every_possible_day_has_profitable_dishes`). No day can lose money on every dish.
+- **Simulated balance at 2 taps/s, 1,000 days (simulation seeds, not VRF):** thoughtful basket (whole recipe sets for
+  dishes above cost, in proportion to demand) min 8, p10 34, p50 54, p90 77, profitable 100%, inside 30-80 on 88.7% of
+  days; Suggested basket p50 40, profitable 98.7%; careless (equal units of everything) p50 31, loses on 1.1% of days.
+  Ranges tried: 2-8, 2-6, 2-5, 3-5, 2-4, 1-4; 2-5 and below overshoot 80 (p50 79 to 149), 2-6 and above can lose.
+- **Versioning:** each Day stores its prices and now a `price_rule` byte (taken from its reserved bytes; account size
+  unchanged). Days to 20261219 read rule 0 and keep their 2-8 prices; days seeded after the upgrade read rule 1. The
+  Verify panel names the rule, and `scripts/e2e.ts` re-derives prices with the day's own rule.
+- **Upgrade:** 4uCET55wPVp667gkoHW24XSJg3SMxMtbc6ACeFNsAoPBgnqsnNNEgZjsk6sJ2UkSu7JWbMj5j9CTSKQ3EtRfCvKo
+  (`traces/m4-program-upgrade-price-rule.log`). After it, `check_run` on an old run (CyJ1vUxq, day 20261219) still says
+  "Replay OK" and days 17-19 Dec re-derive their stored prices under rule 0. Today (19 Dec) keeps its unprofitable
+  market; the first rule-1 day is 20261220, seeded by the 00:02 UTC cron or the first visitor.
+- Upgrades with a bigger program need an extend first; the loader then trims ProgramData back to the new size and refunds
+  the extra rent (deployer 3.6447 -> 3.6404 SOL for this upgrade).

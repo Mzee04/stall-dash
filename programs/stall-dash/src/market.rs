@@ -4,7 +4,9 @@
 //! same prices, demand and crowd, on-chain and in the browser.
 //!
 //! Seed bytes used:
-//!   0..6   wholesale prices, `price_i = 2 + (seed[i] mod 7)`  -> 2..=8 coins
+//!   0..6   wholesale prices, `price_i = 3 + (seed[i] mod 3)`  -> 3..=5 coins
+//!          (price rule 1, from day 20261220; days seeded before used rule 0,
+//!          `2 + (seed[i] mod 7)`, and keep the prices stored in their Day)
 //!   6..12  demand weight per dish, `1 + (seed[6 + d] mod 9)`  -> 1..=9
 //!   12     crowd size, `201 + (seed[12] mod 55)`             -> 201..=255 customers
 //!   16..24 key for the customer sequence (splitmix64)
@@ -20,8 +22,15 @@ pub const MAX_UNITS: u8 = 30;
 /// Shift length, measured by the ER clock from `open_stall`.
 pub const SHIFT_SECONDS: i64 = 60;
 
-pub const PRICE_MIN: u8 = 2;
-pub const PRICE_SPREAD: u8 = 7;
+/// Rule 0 (launch, 2..=8 coins) let every dish sell at a loss on some days:
+/// 19 Dec 2026 had no profitable dish. Rule 1 (3..=5 coins) keeps every dish
+/// at or above cost on every possible draw (Tea breaks even at worst, the rest
+/// keep 2+ coins), and a thoughtful basket earns about 30-80: see
+/// scripts/tune-market.ts and docs/decisions.md. Each Day stores its prices
+/// and `price_rule`, so runs on older days still replay.
+pub const PRICE_RULE: u8 = 1;
+pub const PRICE_MIN: u8 = 3;
+pub const PRICE_SPREAD: u8 = 3;
 pub const DEMAND_MIN: u8 = 1;
 pub const DEMAND_SPREAD: u8 = 9;
 // The line never runs dry: a shift has at most MAX_MOVES (200) moves, so at
@@ -195,16 +204,39 @@ mod tests {
             let s = seed_from(n);
             let p = prices(&s);
             assert_eq!(p, prices(&s));
-            assert!(p.iter().all(|x| (2..=8).contains(x)), "{p:?}");
+            assert!(p.iter().all(|x| (3..=5).contains(x)), "{p:?}");
         }
-        // Every price from 2 to 8 occurs.
+        // Every price from 3 to 5 occurs.
         let mut seen = [false; 9];
         for n in 0..2_000 {
             for p in prices(&seed_from(n)) {
                 seen[p as usize] = true;
             }
         }
-        assert!(seen[2..=8].iter().all(|x| *x));
+        assert!(seen[3..=5].iter().all(|x| *x));
+    }
+
+    /// No day can sell a dish at a loss: over all 3^6 possible price draws,
+    /// Tea at worst breaks even and every other dish keeps 2+ coins.
+    #[test]
+    fn every_possible_day_has_profitable_dishes() {
+        let mut worst = [i32::MAX; DISHES];
+        for code in 0..3u32.pow(6) {
+            let mut p = [0u8; INGREDIENTS];
+            let mut c = code;
+            for x in p.iter_mut() {
+                *x = PRICE_MIN + (c % 3) as u8;
+                c /= 3;
+            }
+            for d in 0..DISHES {
+                let cost: i32 = (0..INGREDIENTS as u8)
+                    .filter(|i| RECIPES[d] & (1 << i) != 0)
+                    .map(|i| p[i as usize] as i32)
+                    .sum();
+                worst[d] = worst[d].min(MENU_PRICES[d] as i32 - cost);
+            }
+        }
+        assert_eq!(worst, [0, 2, 3, 4, 5, 6]);
     }
 
     #[test]
