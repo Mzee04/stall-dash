@@ -16,12 +16,16 @@
 import { Buffer } from "buffer";
 import bs58 from "bs58";
 import nacl from "tweetnacl";
-import { Connection, PublicKey, Transaction } from "@solana/web3.js";
+import { ComputeBudgetProgram, Connection, Keypair, PublicKey, SystemProgram, Transaction, TransactionInstruction } from "@solana/web3.js";
 import * as G from "../../shared/game";
-import { DayAccount, RunAccount, buildIx, decodeAccount, idl } from "../../shared/codec";
 import {
-  BASE_RPC_DEFAULT, ER_RPC_DEFAULT, PROGRAM_ID, dayPda, errorCode, errorMessage, errorName, mintPda, prevDay, utcDay,
+  BoardAccount, ConfigAccount, DayAccount, RunAccount, RunLogAccount, StallAccount, buildIx, decodeAccount, idl,
+} from "../../shared/codec";
+import {
+  BASE_RPC_DEFAULT, ER_RPC_DEFAULT, PROGRAM_ID, ataFor, boardPda, configPda, dayPda, errorCode, errorMessage, errorName, logPda,
+  mintPda, nicknameText, prevDay, stallPda, utcDay,
 } from "../../shared/chain";
+import { tokenAmount } from "../../shared/token";
 import { ErSender } from "../../shared/er";
 import { setupMessage } from "../../shared/session";
 import { burnerKey, rememberSessionExpiry, rotateSession, saveRun, savedRun, sessionKey } from "./keys";
@@ -54,6 +58,22 @@ type Move = {
 };
 
 export type Tick = { sig: string; label: string; ms: number; ok: boolean };
+
+/** What /api/finish answers (server/sponsor.ts FinishResult). */
+export type Finish = {
+  already: boolean;
+  sig?: string;
+  profit: number;
+  shares: number;
+  paceFlagged: boolean;
+  rank: number | null;
+  verifiedRuns: number;
+};
+
+/** One "Try to break it" attempt: what was sent and what the program said. */
+export type Attempt = { label: string; busy?: boolean; rejected?: boolean; error?: string; sig?: string; layer?: "er" | "base"; note?: string };
+
+export type BoardRow = BoardAccount["entries"][number] & { name: string };
 
 export type Results = {
   revenue: number;
@@ -115,6 +135,7 @@ export class Shift {
   day?: DayAccount;
   yesterday?: DayAccount | null;
   seedSig?: string;
+  vrfRequestSig?: string;
   fallbackInS?: number;
   run?: PublicKey;
   log?: PublicKey;
@@ -134,6 +155,14 @@ export class Shift {
   results?: Results;
   toast?: { text: string; at: number };
   shares?: number;
+  finish?: Finish;
+  finishError?: string;
+  board?: BoardAccount;
+  boardRows: BoardRow[] = [];
+  stall?: StallAccount;
+  attempts: Record<string, Attempt> = {};
+  recheck?: { busy?: boolean; ok?: boolean; line?: string };
+  lastRun?: PublicKey;
   version = 0;
   private listeners = new Set<() => void>();
   private closing = false;
@@ -177,6 +206,8 @@ export class Shift {
     this.warmSocket();
     void this.loadDay();
     void this.loadShares();
+    void this.loadStall();
+    void this.loadBoard();
     try {
       if (!(await this.resume())) await this.setup();
     } catch (e: any) {
@@ -205,29 +236,34 @@ export class Shift {
     }
   }
 
+  /** The VRF callback (or fallback) and the last VRF request for today's Day,
+   *  found by time: every setup and verify also touches the Day. */
   private async findSeedSig() {
-    if (!this.day) return;
+    const d = this.day;
+    if (!d) return;
     try {
-      const sigs = await this.base.getSignaturesForAddress(dayPda(this.dayId), { limit: 25 });
-      const near = [...sigs].sort((a, b) => Math.abs((a.blockTime ?? 0) - this.day!.seededAt) - Math.abs((b.blockTime ?? 0) - this.day!.seededAt));
-      for (const s of near.slice(0, 3)) {
-        const tx = await this.base.getTransaction(s.signature, { maxSupportedTransactionVersion: 0 });
-        const logs = tx?.meta?.logMessages ?? [];
-        if (logs.some((l) => l.includes("seeded by VRF") || l.includes("FALLBACK seed"))) {
-          this.seedSig = s.signature;
-          this.emit();
-          return;
+      const sigs = await this.base.getSignaturesForAddress(dayPda(this.dayId), { limit: 1000 });
+      const find = async (at: number, mark: RegExp) => {
+        const near = sigs.filter((s) => !s.err && Math.abs((s.blockTime ?? 0) - at) <= 20)
+          .sort((a, b) => Math.abs((a.blockTime ?? 0) - at) - Math.abs((b.blockTime ?? 0) - at));
+        for (const s of near.slice(0, 4)) {
+          const tx = await this.base.getTransaction(s.signature, { maxSupportedTransactionVersion: 0 });
+          if ((tx?.meta?.logMessages ?? []).some((l) => mark.test(l))) return s.signature;
         }
-      }
+        return undefined;
+      };
+      this.seedSig = await find(d.seededAt, /seeded by VRF|FALLBACK seed/);
+      if (d.requestCount > 0) this.vrfRequestSig = await find(d.lastRequestAt, /VRF request \d+ for day/);
+      this.emit();
     } catch {
-      /* link is a nice-to-have */
+      /* links are a nice-to-have */
     }
   }
 
   async loadShares() {
     try {
-      const res = await this.base.getParsedTokenAccountsByOwner(this.burner.publicKey, { mint: mintPda() });
-      this.shares = res.value.reduce((s, a) => s + Number(a.account.data.parsed?.info?.tokenAmount?.uiAmount ?? 0), 0);
+      const info = await this.base.getAccountInfo(ataFor(this.burner.publicKey, mintPda()));
+      this.shares = info ? tokenAmount(info.data) : 0;
     } catch {
       this.shares = this.shares ?? 0;
     }
@@ -257,6 +293,7 @@ export class Shift {
       saveRun(null);
       return false;
     }
+    this.setupSig = saved.setupSig;
     const acc = decodeAccount<RunAccount>("Run", info.data);
     if (acc.phase === 2) {
       saveRun(null);
@@ -350,6 +387,7 @@ export class Shift {
       this.status = "Opening your stall on Solana…";
       this.emit();
       for (const b64 of body.txs as string[]) this.setupSig = await this.sendSetupTx(b64, body.lastValidBlockHeight);
+      saveRun({ day: body.day, nonce: body.nonce, run: body.run, log: body.log, token: body.sessionToken, setupSig: this.setupSig });
       this.status = "Handing your stall to the Ephemeral Rollup…";
       this.emit();
       await this.until("the ER to pick up your stall", async () => {
@@ -712,6 +750,7 @@ export class Shift {
     for (let i = 0; i < 20 && this.moves.some((m) => m.status === "sent"); i++) await sleep(250);
     for (const m of this.moves) if (m.status === "queued" || m.status === "retry") m.status = "failed";
     await sleep(Math.max(0, (this.deadline ?? 0) + 1200 - Date.now()));
+    await this.lateServe();
     try {
       await this.settle();
     } catch (e) {
@@ -754,11 +793,276 @@ export class Shift {
       binned: acc.binned, moves: acc.moveCount, settleSig: r.ok ? r.sig : undefined, commitSig: sigs[0]?.signature, seedSource: acc.seedSource,
     };
     saveRun(null);
+    this.lastRun = this.run;
     this.stopLive();
     this.stage = "done";
     this.status = "";
     this.emit();
-    void this.loadShares();
+    void this.finishRun();
+  }
+
+  // ---------------------------------------------------------------- after the bell
+
+  /** The sponsor sends verify_run: replay, mint, Stall, board. */
+  async finishRun() {
+    const run = this.lastRun;
+    if (!run) return;
+    this.finishError = undefined;
+    this.emit();
+    for (let i = 0; i < 8; i++) {
+      try {
+        const res = await fetch(`${API}/api/finish`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ run: run.toBase58() }) });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok) {
+          this.finish = body;
+          break;
+        }
+        if (!body.retry && res.status !== 502) throw new Error(body.message ?? `HTTP ${res.status}`);
+      } catch (e: any) {
+        if (i === 7) this.finishError = String(e?.message ?? e);
+      }
+      await sleep(1500 + i * 500);
+    }
+    if (!this.finish && !this.finishError) this.finishError = "The sponsor did not answer; the finish crank will verify this run later.";
+    this.emit();
+    await Promise.all([this.loadShares(), this.loadBoard(), this.loadStall()]);
+  }
+
+  async loadBoard(day = this.dayId) {
+    try {
+      const b = await this.fetchBase<BoardAccount>("Board", boardPda(day));
+      this.board = b ?? undefined;
+      const entries = b?.entries ?? [];
+      const stalls = entries.length ? await this.base.getMultipleAccountsInfo(entries.map((e) => stallPda(e.player))) : [];
+      this.boardRows = entries.map((e, i) => {
+        const s = stalls[i] ? decodeAccount<StallAccount>("Stall", stalls[i]!.data) : undefined;
+        const name = s ? nicknameText(s.nickname) : "";
+        return { ...e, name: name || `${e.player.toBase58().slice(0, 4)}…${e.player.toBase58().slice(-4)}` };
+      });
+      this.emit();
+    } catch {
+      /* the board is a read; try again on the next bell */
+    }
+  }
+
+  async loadStall() {
+    try {
+      this.stall = (await this.fetchBase<StallAccount>("Stall", stallPda(this.burner.publicKey))) ?? undefined;
+      this.emit();
+    } catch {
+      /* shown as unknown */
+    }
+  }
+
+  get nickname() {
+    return this.stall ? nicknameText(this.stall.nickname) : "";
+  }
+
+  /** Burner-signed base-layer action; the sponsor builds it and pays the fee. */
+  async playerAction(body: Record<string, unknown>): Promise<string> {
+    const res = await fetch(`${API}/api/player`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...body, player: this.burner.publicKey.toBase58() }),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(out.message ?? `HTTP ${res.status}`);
+    const tx = Transaction.from(Buffer.from(out.tx, "base64"));
+    // Only sign what we asked for: the sponsor pays, the burner authorizes.
+    if (!tx.feePayer || tx.feePayer.equals(this.burner.publicKey)) throw new Error("Unexpected transaction from the sponsor.");
+    tx.partialSign(this.burner);
+    let sig: string;
+    try {
+      sig = await this.base.sendRawTransaction(tx.serialize());
+    } catch (e: any) {
+      const msg = String(e?.message ?? e);
+      // A program refusal reads as "7032 NotEnoughShares: Not enough Stall Shares".
+      throw new Error(errorCode(msg) !== undefined ? `${errorName(msg)}: ${errorMessage(msg)}` : msg.split("\n")[0]);
+    }
+    const conf = await this.base.confirmTransaction({ signature: sig, blockhash: tx.recentBlockhash!, lastValidBlockHeight: out.lastValidBlockHeight }, "confirmed");
+    if (conf.value.err) throw new Error(`Rejected on Solana: ${JSON.stringify(conf.value.err)} (${sig})`);
+    await Promise.all([this.loadShares(), this.loadStall()]);
+    return sig;
+  }
+
+  /** "Re-check this run": the program replays the log again, as a free simulation. */
+  async recheckRun() {
+    const run = this.lastRun;
+    if (!run) return;
+    this.recheck = { busy: true };
+    this.emit();
+    try {
+      const acc = await this.fetchBase<RunAccount>("Run", run);
+      const config = await this.fetchBase<ConfigAccount>("Config", configPda());
+      const tx = new Transaction().add(buildIx("check_run", { run, log: logPda(run), day: dayPda(acc!.day) }));
+      tx.feePayer = config!.sponsor; // a simulation checks no signature and pays nothing
+      tx.recentBlockhash = (await this.base.getLatestBlockhash()).blockhash;
+      const sim = await this.base.simulateTransaction(tx);
+      const line = (sim.value.logs ?? []).find((l) => /Replay (OK|mismatch)/.test(l))?.replace("Program log: ", "");
+      this.recheck = { ok: !sim.value.err, line: line ?? (sim.value.err ? JSON.stringify(sim.value.err) : "no answer") };
+    } catch (e: any) {
+      this.recheck = { ok: false, line: String(e?.message ?? e) };
+    }
+    this.emit();
+  }
+
+  /** Log of the run, for the Verify panel's in-browser replay. */
+  async replayHere() {
+    const run = this.lastRun;
+    if (!run) return undefined;
+    const [ri, li] = await this.base.getMultipleAccountsInfo([run, logPda(run)]);
+    if (!ri || !li) return undefined;
+    const r = decodeAccount<RunAccount>("Run", ri.data);
+    const l = decodeAccount<RunLogAccount>("RunLog", li.data);
+    return { run: r, replay: G.replayLog(r.seed, r.prices, r.demand, r.crowdSize, G.unpackLog(l.moves, l.len)) };
+  }
+
+  // ---------------------------------------------------------------- try to break it
+
+  private setAttempt(key: string, a: Attempt) {
+    this.attempts = { ...this.attempts, [key]: a };
+    this.emit();
+  }
+
+  /** Sends a move the program must refuse, straight to the ER (skipPreflight so
+   *  it lands as a failed transaction with a signature), and reports the error. */
+  private async sendRejected(key: string, label: string, ixs: TransactionInstruction[], signer: Keypair) {
+    this.setAttempt(key, { label, busy: true, layer: "er" });
+    try {
+      const tx = new Transaction().add(...ixs);
+      tx.feePayer = signer.publicKey;
+      tx.recentBlockhash = (await this.er.getLatestBlockhash()).blockhash;
+      tx.sign(signer);
+      const sig = await this.er.sendRawTransaction(tx.serialize(), { skipPreflight: true });
+      let err: unknown;
+      for (let i = 0; i < 20; i++) {
+        const st = (await this.er.getSignatureStatuses([sig])).value[0];
+        if (st) {
+          err = st.err;
+          break;
+        }
+        await sleep(250);
+      }
+      const t = err ? await this.er.getTransaction(sig, { maxSupportedTransactionVersion: 0 }).catch(() => null) : null;
+      const logs = t?.meta?.logMessages ?? [];
+      const named = logs.map((l) => /Error Code: (\w+)\. Error Number: (\d+)\. Error Message: (.*)/.exec(l)).find(Boolean);
+      const error = named ? `${named[2]} ${named[1]}: ${named[3]}` : err ? JSON.stringify(err) : "accepted?!";
+      this.setAttempt(key, { label, rejected: !!err, error, sig, layer: "er" });
+    } catch (e: any) {
+      this.setAttempt(key, { label, rejected: true, error: errorMessage(String(e?.message ?? e)), layer: "er" });
+    }
+    // The run must not have changed: reload it from the ER to show that.
+    await this.resyncQuiet();
+  }
+
+  private async resyncQuiet() {
+    try {
+      const info = await this.er.getAccountInfo(this.run!);
+      if (info) {
+        const acc = decodeAccount<RunAccount>("Run", info.data);
+        this.st = fromChain(acc);
+        this.chainCount = acc.moveCount;
+        this.emit();
+      }
+    } catch {
+      /* display only */
+    }
+  }
+
+  get canBreak() {
+    return this.stage === "ready" && this.pending === 0 && !!this.run && !!this.st;
+  }
+
+  /** One transaction of buys that together pass the 100-coin budget: the
+   *  program refuses the buy that crosses it, and the whole transaction with it. */
+  async breakBudget() {
+    if (!this.canBreak) return;
+    const st = this.st!;
+    let left = G.BUDGET - st.stockCost;
+    const basket = [...st.basket];
+    const order = [0, 1, 2, 3, 4, 5].sort((a, b) => st.prices[b] - st.prices[a]);
+    const buys: number[] = [];
+    for (const i of order) {
+      while (left >= 0 && basket[i] < G.MAX_UNITS && buys.length < 40) {
+        buys.push(i);
+        basket[i]++;
+        left -= st.prices[i];
+      }
+      if (left < 0) break;
+    }
+    const ixs = buys.map((ing, k) =>
+      buildIx("buy_stock", { signer: this.session.key.publicKey, run: this.run, log: this.log, sessionToken: this.token }, { seq: this.chainCount + k, ingredient: ing, up: true }),
+    );
+    const cost = buys.reduce((s, i) => s + st.prices[i], 0);
+    await this.sendRejected("budget", `Buy ${buys.length} crates at once: ${cost}c on a ${G.BUDGET - st.stockCost}c budget`, [ComputeBudgetProgram.setComputeUnitLimit({ units: 1_000_000 }), ...ixs], this.session.key);
+  }
+
+  /** SERVE while the stall is still closed (buying phase). */
+  async breakEarlyServe() {
+    if (!this.canBreak) return;
+    const ix = buildIx("serve", { signer: this.session.key.publicKey, run: this.run, log: this.log, sessionToken: this.token }, { seq: this.chainCount, slot: 0 });
+    await this.sendRejected("serve", "Serve a customer before the stall opens", [ix], this.session.key);
+  }
+
+  /** A move on your run signed by a key that is neither your burner nor your session key. */
+  async breakStranger() {
+    if (!this.canBreak) return;
+    const stranger = Keypair.generate();
+    const ix = buildIx("buy_stock", { signer: stranger.publicKey, run: this.run, log: this.log, sessionToken: null }, { seq: this.chainCount, ingredient: 0, up: true });
+    await this.sendRejected("stranger", "Buy on your stall with a stranger's key", [ix], stranger);
+  }
+
+  /** Forged score: an account owned by Stall Dash whose bytes we write ourselves
+   *  can't exist (only the program writes its accounts). Try it in a free
+   *  simulation: create one, then ask verify_run to put it on the board. */
+  async breakForge() {
+    const key = "forge";
+    const label = "Hand the board a run account the program never wrote";
+    this.setAttempt(key, { label, busy: true, layer: "base" });
+    try {
+      const config = (await this.fetchBase<ConfigAccount>("Config", configPda()))!;
+      const fake = Keypair.generate();
+      const space = 8 + 196; // a Run account's size
+      const mint = mintPda();
+      const player = this.burner.publicKey;
+      const tx = new Transaction().add(
+        SystemProgram.createAccount({
+          fromPubkey: config.sponsor, newAccountPubkey: fake.publicKey, space,
+          lamports: await this.base.getMinimumBalanceForRentExemption(space), programId: PROGRAM_ID,
+        }),
+        buildIx("verify_run", {
+          payer: config.sponsor, run: fake.publicKey, log: logPda(fake.publicKey), day: dayPda(this.dayId), config: configPda(),
+          stall: stallPda(player), board: boardPda(this.dayId), mint, player, playerShares: ataFor(player, mint),
+        }),
+      );
+      tx.feePayer = config.sponsor; // simulation only: no signatures checked, nothing lands
+      tx.recentBlockhash = (await this.base.getLatestBlockhash()).blockhash;
+      const sim = await this.base.simulateTransaction(tx);
+      const logs = sim.value.logs ?? [];
+      const named = logs.map((l) => /Error Code: (\w+)\. Error Number: (\d+)\. Error Message: (.*)/.exec(l)).find(Boolean);
+      const error = named ? `${named[2]} ${named[1]}: ${named[3]}` : JSON.stringify(sim.value.err);
+      this.setAttempt(key, {
+        label, rejected: !!sim.value.err, error, layer: "base",
+        note: "Simulated on devnet (free, nothing sent). Anyone can create an account owned by Stall Dash, but only the program can write its bytes, so a made-up run with a made-up profit can never pass.",
+      });
+    } catch (e: any) {
+      this.setAttempt(key, { label, rejected: true, error: String(e?.message ?? e), layer: "base" });
+    }
+  }
+
+  /** At the bell, before settling: one more SERVE, which the ER clock must refuse. */
+  private async lateServe() {
+    if (!this.run || !this.st || this.st.phase !== "open") return;
+    const label = "Serve after the 60-second bell";
+    for (let i = 0; i < 3; i++) {
+      const ix = buildIx("serve", { signer: this.session.key.publicKey, run: this.run, log: this.log, sessionToken: this.token }, { seq: this.chainCount, slot: 0 });
+      await this.sendRejected("late", label, [ix], this.session.key);
+      if (!/ShiftOver/.test(this.attempts.late?.error ?? "") && /WrongPlate|NoCustomer/.test(this.attempts.late?.error ?? "")) {
+        await sleep(1000); // the ER clock had not passed 60 s yet: ask again
+        continue;
+      }
+      break;
+    }
   }
 
   /** Bell -> next shift. */
@@ -775,6 +1079,10 @@ export class Shift {
     this.retries = 0;
     this.rejections = 0;
     this.results = undefined;
+    this.finish = undefined;
+    this.finishError = undefined;
+    this.attempts = {};
+    this.recheck = undefined;
     this.deadline = undefined;
     this.closing = false;
     this.run = undefined;

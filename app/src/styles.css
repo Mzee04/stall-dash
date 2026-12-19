@@ -185,3 +185,62 @@ a { color: var(--amber); }
   .chalkboard ul { columns: 1; }
   .ticket { font-size: 12px; }
 }
+
+/* ---------------------------------------------------------------- M3: shares, board, verify, break it */
+button.chip { color: inherit; cursor: pointer; }
+.panel { background: var(--night2); border: 1px solid #3a3160; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.panel h3 { margin: 0; font-size: 16px; }
+.panel h4 { margin: 6px 0 0; font-size: 14px; color: var(--amber); }
+.panel-head { display: flex; justify-content: space-between; align-items: center; }
+.your-stall { margin-bottom: 10px; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.stats div { background: #2a2440; border-radius: 8px; padding: 6px 2px; display: flex; flex-direction: column; }
+.stats small { font-size: 11px; color: var(--muted); }
+.stats b { font-size: 18px; }
+.row { display: flex; gap: 6px; align-items: stretch; }
+.row input { flex: 1; min-width: 0; }
+input { background: #1d1833; border: 1px solid #574a8c; color: inherit; border-radius: 8px; padding: 9px 10px; font-size: 15px; }
+.send { display: flex; flex-direction: column; gap: 6px; }
+.upgrades { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.upgrades li { display: flex; justify-content: space-between; align-items: center; }
+.upgrades .ghost-btn, .row .ghost-btn { flex: 0 0 auto; padding: 8px 12px; }
+.small { font-size: 12.5px; margin: 0; }
+.muted { color: var(--muted); }
+.ok { color: #7ee08a; }
+.err { color: #ff8a7a; margin: 0; }
+.link-btn { background: none; border: 0; color: var(--amber); text-decoration: underline; padding: 0; font: inherit; cursor: pointer; }
+.minted { background: var(--paper); color: var(--ink); border-radius: 10px; padding: 10px 12px; }
+.minted p { margin: 0; }
+.minted a { color: #8b2c12; }
+.minted-main { font-size: 18px; font-weight: 800; }
+.minted-sub, .minted-rank { font-size: 13.5px; margin-top: 4px !important; }
+.flag { color: #c98a1a; font-weight: 700; }
+.nick { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.board { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 14px; }
+.board li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 44px; gap: 6px; align-items: center; padding: 4px 6px; border-radius: 6px; background: #2a2440; }
+.board li.me { outline: 2px solid var(--amber); }
+.board li.mine { background: #3a3060; }
+.board .rank { color: var(--muted); text-align: right; }
+.board .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board .served { color: var(--muted); font-size: 12px; }
+.board a { text-align: right; font-weight: 800; text-decoration: none; }
+.pos { color: #7ee08a; }
+.neg { color: #ff8a7a; }
+.fold { background: var(--night2); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+.fold summary { cursor: pointer; font-weight: 700; color: var(--amber); }
+.fold[open] summary { margin-bottom: 6px; }
+.verify dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 0 0 8px; font-size: 13px; }
+.verify dt { color: var(--muted); }
+.verify dd { margin: 0; overflow-wrap: anywhere; }
+.break { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
+.break button { background: #2a2440; color: #ffd9a0; border: 1px dashed #c98a1a; border-radius: 8px; padding: 9px 6px; font-weight: 700; }
+.break button:disabled { opacity: 0.5; }
+.attempt { display: flex; flex-direction: column; gap: 2px; font-size: 13px; padding: 6px 8px; border-radius: 6px; background: #2a2440; margin-top: 6px; overflow-wrap: anywhere; }
+.attempt.refused { border-left: 3px solid #7ee08a; }
+.attempt.accepted { border-left: 3px solid #ff8a7a; }
+.attempt code { color: #ffd9a0; }
+/* Stall upgrades (burned STALL) */
+.cos-lanterns .lantern { filter: hue-rotate(-25deg) saturate(1.6) brightness(1.15); }
+.cos-sign .brand { background: linear-gradient(180deg, #8a5a2b, #5e3b1a); color: #ffe7b0; padding: 3px 10px; border-radius: 6px; border: 2px solid #3a2410; box-shadow: 0 2px 0 #2a1808; }
+.cos-awning .top { background: repeating-linear-gradient(90deg, #c0392b 0 18px, #f4e6c8 18px 36px); border-radius: 8px; padding: 6px 8px; }
+.cos-awning .brand { text-shadow: 0 1px 0 #000; }

@@ -23,6 +23,15 @@
         "--strictPort"
       ],
       "port": 4173
+    },
+    {
+      "name": "stall-dash-api",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "ts-node",
+        "scripts/dev-api.ts"
+      ],
+      "port": 8787
     }
   ]
 }

@@ -47,7 +47,7 @@ export function rememberSessionExpiry(validUntil: number) {
   localStorage.setItem(SESSION + ":until", String(validUntil));
 }
 
-export type SavedRun = { day: number; nonce: number; run: string; log: string; token: string };
+export type SavedRun = { day: number; nonce: number; run: string; log: string; token: string; setupSig?: string };
 const RUN = "stall-dash:run";
 export const savedRun = (): SavedRun | null => {
   try {

@@ -1,7 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import * as G from "../../shared/game";
-import { baseAddrUrl, baseTxUrl, dayPda, erTxUrl } from "../../shared/chain";
-import { ER_RPC, Shift } from "./shift";
+import {
+  COSMETICS, NICKNAME_RE, PROGRAM_ID, ataFor, baseAddrUrl, baseTxUrl, boardPda, dayPda, erTxUrl, mintPda,
+} from "../../shared/chain";
+import { ER_RPC, Shift, type Attempt } from "./shift";
 
 const ICON = ["🍜", "🌶️", "🍢", "🍵", "🍚", "🥬"];
 const DISH_ICON = ["🍵", "🍚", "🍜", "🍢", "🌶️", "🏮"];
@@ -28,14 +30,19 @@ export function App() {
     return () => clearInterval(id);
   }, []);
 
+  const [stallOpen, setStallOpen] = useState(false);
   const rush = ["open", "closing", "settling"].includes(shift.stage) && shift.st?.phase === "open";
+  const cos = shift.stall?.cosmetics ?? 0;
   return (
-    <div className="app">
+    <div className={`app ${cos & 1 ? "cos-lanterns" : ""} ${cos & 2 ? "cos-sign" : ""} ${cos & 4 ? "cos-awning" : ""}`}>
       <Lanterns />
       <header className="top">
         <span className="brand">Stall Dash</span>
-        <span className="chip" title="Profit you keep as an SPL token">Stall Shares: {shift.shares ?? 0}</span>
+        <button className="chip" title="Your stall: profit you keep as an SPL token" aria-expanded={stallOpen} disabled={rush} onClick={() => setStallOpen(!stallOpen)}>
+          Stall Shares: {shift.shares ?? 0} {stallOpen ? "▴" : "▾"}
+        </button>
       </header>
+      {stallOpen && !rush && <YourStall onClose={() => setStallOpen(false)} />}
       {shift.stage === "error" ? <ErrorCard /> : shift.stage === "done" ? <Bell /> : rush ? <Rush /> : <Buying />}
       <Toast />
       <footer className="foot">
@@ -94,6 +101,11 @@ function Buying() {
       </div>
       <Status />
       {ready && shift.okCount > 0 && <MoveMeta />}
+      <TryToBreakIt />
+      <details className="fold">
+        <summary>Today's board</summary>
+        <Board />
+      </details>
     </main>
   );
 }
@@ -311,16 +323,253 @@ function Bell() {
         Served {r.served} · waved on {r.skipped} · binned {r.binned} · {r.moves} moves on-chain
         {p50 !== undefined && ` · median confirmation ${p50} ms`}
       </p>
-      <p className="bell-note">Stall Shares minting and today's ranking are the next build; this shift's profit is recorded on Solana.</p>
-      <ul className="links">
-        {r.settleSig && <li><a href={erTxUrl(r.settleSig, ER_RPC)} target="_blank" rel="noreferrer">Settle on the Ephemeral Rollup ↗</a></li>}
-        {r.commitSig && <li><a href={baseTxUrl(r.commitSig)} target="_blank" rel="noreferrer">Run committed back to Solana ↗</a></li>}
-        {shift.run && <li><a href={baseAddrUrl(shift.run)} target="_blank" rel="noreferrer">Your run account ↗</a></li>}
-      </ul>
+      <Minted />
       <button className="open-btn" onClick={() => void shift.again()}>Next shift</button>
+      {!shift.nickname && shift.finish && <NicknameForm />}
+      <section className="panel">
+        <h3>Today's board</h3>
+        <Board highlight={shift.lastRun?.toBase58()} />
+      </section>
+      <details className="fold">
+        <summary>Verify this run</summary>
+        <VerifyPanel />
+      </details>
+      {shift.attempts.late && (
+        <details className="fold" open>
+          <summary>Try to break it</summary>
+          <AttemptRow a={shift.attempts.late} />
+        </details>
+      )}
     </main>
   );
 }
+
+function Minted() {
+  const f = shift.finish;
+  if (shift.finishError) {
+    return (
+      <p className="bell-note">
+        Not verified yet: {shift.finishError}{" "}
+        <button className="link-btn" onClick={() => void shift.finishRun()}>Try again</button>
+      </p>
+    );
+  }
+  if (!f) return <p className="status"><span className="spinner" /> The program is replaying your shift and minting your Stall Shares…</p>;
+  const mint = mintPda();
+  return (
+    <section className="minted">
+      <p className="minted-main">
+        {f.shares > 0 ? <>+{f.shares} STALL minted to your stall</> : <>No shares this time: a losing shift mints nothing and takes nothing away.</>}
+      </p>
+      <p className="minted-sub">
+        Replayed and verified on Solana
+        {f.sig && <> · <a href={baseTxUrl(f.sig)} target="_blank" rel="noreferrer">verify_run ↗</a></>}
+        {f.shares > 0 && <> · <a href={baseAddrUrl(ataFor(shift.burner.publicKey, mint))} target="_blank" rel="noreferrer">your token account ↗</a></>}
+      </p>
+      <p className="minted-rank">
+        {f.rank ? <>Rank <b>#{f.rank}</b> of {f.verifiedRuns} verified shifts today</> : <>{f.verifiedRuns} verified shifts today; this one is outside the top 20</>}
+        {f.paceFlagged && <span className="flag" title="Move gaps were near-constant or very fast. A heuristic, not proof of a bot: flagged runs rank below the rest."> · pace flagged</span>}
+      </p>
+    </section>
+  );
+}
+
+function NicknameForm() {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const ok = NICKNAME_RE.test(name.trim());
+  return (
+    <form className="nick" onSubmit={async (e) => {
+      e.preventDefault();
+      if (!ok) return;
+      setBusy(true);
+      try {
+        await shift.playerAction({ kind: "nickname", nickname: name.trim() });
+        await shift.loadBoard();
+        setMsg("");
+      } catch (err: any) {
+        setMsg(String(err?.message ?? err));
+      }
+      setBusy(false);
+    }}>
+      <label htmlFor="nick">Name on the board (optional)</label>
+      <div className="row">
+        <input id="nick" maxLength={16} value={name} placeholder="e.g. NightOwl" onChange={(e) => setName(e.target.value)} />
+        <button className="ghost-btn" disabled={!ok || busy}>{busy ? "Saving…" : "Save"}</button>
+      </div>
+      {msg && <p className="err">{msg}</p>}
+    </form>
+  );
+}
+
+function Board({ highlight }: { highlight?: string }) {
+  const b = shift.board;
+  if (!b || b.entries.length === 0) return <p className="muted small">No verified shifts on today's board yet.</p>;
+  return (
+    <>
+      {b.seedSource === 2 && <p className="banner">Fallback-seed day: this board is kept apart from VRF days.</p>}
+      <ol className="board">
+        {shift.boardRows.slice(0, 10).map((e, i) => (
+          <li key={e.run.toBase58()} className={e.run.toBase58() === highlight ? "me" : e.player.equals(shift.burner.publicKey) ? "mine" : ""}>
+            <span className="rank">{i + 1}</span>
+            <span className="who">{e.name}{e.paceFlagged && <span className="flag" title="Unverified pace (heuristic)"> ⚑</span>}</span>
+            <span className="served">{e.served} served</span>
+            <a className={e.profit >= 0 ? "pos" : "neg"} href={baseAddrUrl(e.run)} target="_blank" rel="noreferrer">{e.profit >= 0 ? "+" : "−"}{Math.abs(e.profit)}</a>
+          </li>
+        ))}
+      </ol>
+      <p className="muted small">
+        {b.verifiedRuns} verified shifts · only <code>verify_run</code> writes this board, after replaying each run's move log ·{" "}
+        <a href={baseAddrUrl(boardPda(b.day))} target="_blank" rel="noreferrer">board account ↗</a> · ⚑ = pace flagged (a heuristic: near-constant or very fast taps), listed below the rest
+      </p>
+    </>
+  );
+}
+
+function VerifyPanel() {
+  const r = shift.results;
+  const d = shift.day;
+  const [local, setLocal] = useState<string>();
+  return (
+    <div className="verify">
+      <dl>
+        <dt>Program</dt><dd><a href={baseAddrUrl(PROGRAM_ID)} target="_blank" rel="noreferrer">{short(PROGRAM_ID.toBase58())} ↗</a></dd>
+        <dt>Day</dt><dd><a href={baseAddrUrl(dayPda(shift.dayId))} target="_blank" rel="noreferrer">{shift.dayId} ↗</a> · seed from {d?.seedSource === 1 ? "MagicBlock VRF" : d?.seedSource === 2 ? "fallback (labelled)" : "…"}</dd>
+        {shift.vrfRequestSig && <><dt>VRF request</dt><dd><a href={baseTxUrl(shift.vrfRequestSig)} target="_blank" rel="noreferrer">{short(shift.vrfRequestSig)} ↗</a></dd></>}
+        {shift.seedSig && <><dt>{d?.seedSource === 2 ? "Fallback seed" : "VRF callback"}</dt><dd><a href={baseTxUrl(shift.seedSig)} target="_blank" rel="noreferrer">{short(shift.seedSig)} ↗</a></dd></>}
+        {shift.setupSig && <><dt>Delegation</dt><dd><a href={baseTxUrl(shift.setupSig)} target="_blank" rel="noreferrer">{short(shift.setupSig)} ↗</a> (setup: session key, run, delegate to the ER)</dd></>}
+        {r?.settleSig && <><dt>Settle</dt><dd><a href={erTxUrl(r.settleSig, ER_RPC)} target="_blank" rel="noreferrer">{short(r.settleSig)} ↗</a> (on the Ephemeral Rollup)</dd></>}
+        {r?.commitSig && <><dt>Commit</dt><dd><a href={baseTxUrl(r.commitSig)} target="_blank" rel="noreferrer">{short(r.commitSig)} ↗</a> (back on Solana)</dd></>}
+        {shift.finish?.sig && <><dt>Verify + mint</dt><dd><a href={baseTxUrl(shift.finish.sig)} target="_blank" rel="noreferrer">{short(shift.finish.sig)} ↗</a></dd></>}
+        {shift.lastRun && <><dt>Run</dt><dd><a href={baseAddrUrl(shift.lastRun)} target="_blank" rel="noreferrer">{short(shift.lastRun.toBase58())} ↗</a></dd></>}
+      </dl>
+      <div className="row">
+        <button className="ghost-btn" disabled={shift.recheck?.busy} onClick={() => void shift.recheckRun()}>Re-check this run on-chain</button>
+        <button className="ghost-btn" onClick={async () => {
+          const x = await shift.replayHere();
+          setLocal(!x ? "Run not found" : x.replay.ok && x.replay.profit === x.run.profit
+            ? `Replayed ${x.run.moveCount} moves in this browser: profit ${x.replay.profit}, the same as on-chain.`
+            : `Mismatch: ${x.replay.why ?? `profit ${x.replay.profit} vs ${x.run.profit}`}`);
+        }}>Replay it here</button>
+      </div>
+      {shift.recheck?.busy && <p className="status"><span className="spinner" /> Asking the program to replay the log…</p>}
+      {shift.recheck?.line && <p className={shift.recheck.ok ? "ok small" : "err small"}>Program says: {shift.recheck.line} (free simulation on devnet)</p>}
+      {local && <p className="small">{local}</p>}
+    </div>
+  );
+}
+
+function TryToBreakIt() {
+  const can = shift.canBreak;
+  const a = shift.attempts;
+  return (
+    <details className="fold">
+      <summary>Try to break it</summary>
+      <p className="small muted">Each button sends a real cheat to the program. Your stall is not changed: watch the program refuse it.</p>
+      <div className="break">
+        <button disabled={!can} onClick={() => void shift.breakBudget()}>Buy over budget</button>
+        <button disabled={!can} onClick={() => void shift.breakEarlyServe()}>Serve before opening</button>
+        <button disabled={!can} onClick={() => void shift.breakStranger()}>Use a stranger's key</button>
+        <button onClick={() => void shift.breakForge()}>Forge a board score</button>
+      </div>
+      {!can && <p className="small muted">The stall must be ready, with no moves in flight.</p>}
+      {(["budget", "serve", "stranger", "forge"] as const).map((k) => a[k] && <AttemptRow key={k} a={a[k]} />)}
+      <p className="small muted">A serve after the 60-second bell is tried at every bell and shown there.</p>
+    </details>
+  );
+}
+
+function AttemptRow({ a }: { a: Attempt }) {
+  return (
+    <div className={`attempt ${a.busy ? "" : a.rejected ? "refused" : "accepted"}`}>
+      <b>{a.label}</b>
+      {a.busy ? (
+        <span className="status"><span className="spinner" /> sending…</span>
+      ) : (
+        <span>
+          {a.rejected ? "✋ Refused by the program: " : "Not refused: "}
+          <code>{a.error}</code>
+          {a.sig && <> · <a href={a.layer === "er" ? erTxUrl(a.sig, ER_RPC) : baseTxUrl(a.sig)} target="_blank" rel="noreferrer">failed transaction ↗</a></>}
+        </span>
+      )}
+      {a.note && <span className="small muted">{a.note}</span>}
+    </div>
+  );
+}
+
+function YourStall({ onClose }: { onClose: () => void }) {
+  const s = shift.stall;
+  const shares = shift.shares ?? 0;
+  const mint = mintPda();
+  const [to, setTo] = useState("");
+  const [amount, setAmount] = useState("");
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; sig?: string }>();
+  const run = async (what: string, body: Record<string, unknown>, done: string) => {
+    setBusy(what);
+    setMsg(undefined);
+    try {
+      const sig = await shift.playerAction(body);
+      setMsg({ ok: true, text: done, sig });
+    } catch (e: any) {
+      setMsg({ ok: false, text: String(e?.message ?? e) });
+    }
+    setBusy("");
+  };
+  const amt = Number(amount);
+  return (
+    <section className="panel your-stall" aria-label="Your stall">
+      <div className="panel-head">
+        <h3>Your stall{shift.nickname && `: ${shift.nickname}`}</h3>
+        <button className="link-btn" onClick={onClose}>Close</button>
+      </div>
+      <div className="stats">
+        <div><small>Stall Shares</small><b>{shares}</b></div>
+        <div><small>Lifetime profit</small><b>{s?.lifetimeProfit ?? 0}</b></div>
+        <div><small>Shifts</small><b>{s?.shifts ?? 0}</b></div>
+        <div><small>Best</small><b>{s && s.shifts > 0 ? s.bestProfit : "–"}</b></div>
+      </div>
+      <p className="small">
+        STALL is a real SPL token on Solana devnet, minted only by the program from verified profit.{" "}
+        <a href={baseAddrUrl(ataFor(shift.burner.publicKey, mint))} target="_blank" rel="noreferrer">Your token account ↗</a> ·{" "}
+        <a href={baseAddrUrl(mint)} target="_blank" rel="noreferrer">STALL mint ↗</a>
+      </p>
+      <h4>Send shares</h4>
+      <form className="send" onSubmit={(e) => {
+        e.preventDefault();
+        void run("send", { kind: "send", to: to.trim(), amount: amt }, `Sent ${amt} STALL.`);
+      }}>
+        <input placeholder="Recipient Solana address" value={to} onChange={(e) => setTo(e.target.value)} />
+        <div className="row">
+          <input type="number" min={1} max={shares} placeholder="Amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <button className="ghost-btn" disabled={!!busy || !to.trim() || !Number.isInteger(amt) || amt < 1 || amt > shares}>{busy === "send" ? "Sending…" : "Send"}</button>
+        </div>
+      </form>
+      <h4>Upgrade stall</h4>
+      <ul className="upgrades">
+        {COSMETICS.map((c, i) => {
+          const owned = ((s?.cosmetics ?? 0) & (1 << i)) !== 0;
+          return (
+            <li key={c.name}>
+              <span>{c.name}</span>
+              {owned ? <span className="ok small">owned</span> : (
+                <button className="ghost-btn" disabled={!!busy || shares < c.price}
+                  onClick={() => void run(`up${i}`, { kind: "upgrade", cosmetic: i }, `${c.name} bought: ${c.price} STALL burned.`)}>
+                  {busy === `up${i}` ? "Buying…" : `Burn ${c.price}`}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {msg && <p className={msg.ok ? "ok small" : "err small"}>{msg.text}{msg.sig && <> <a href={baseTxUrl(msg.sig)} target="_blank" rel="noreferrer">transaction ↗</a></>}</p>}
+      <p className="small muted">Your stall's key lives only in this browser. Clearing site data loses access to these shares.</p>
+    </section>
+  );
+}
+
+const short = (s: string) => `${s.slice(0, 6)}…${s.slice(-4)}`;
 
 // ------------------------------------------------------------------ misc
 
