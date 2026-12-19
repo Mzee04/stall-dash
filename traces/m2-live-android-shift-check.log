@@ -1,0 +1,7 @@
+run 3zDS984Zxp9JCLDH9EdnQyDCBiKrsVuyJAPW7yKE9BvE owner stall-dash program (back on Solana)
+day 20261219 (VRF), phase settled, 61 moves, log 61 words
+account: revenue 28, stock cost 48, profit -20, served 2, skipped 46, binned 0
+replay:  revenue 28, stock cost 48, profit -20, served 2, skipped 46, binned 0
+serving moves span 60.5 s by the log's slot deltas
+REPLAY MATCHES the on-chain run
+https://explorer.solana.com/address/3zDS984Zxp9JCLDH9EdnQyDCBiKrsVuyJAPW7yKE9BvE?cluster=devnet

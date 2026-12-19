@@ -13,10 +13,10 @@ Work in progress.
 - **M1** (program core): done. `scripts/e2e.ts` plays a full 60-second shift on devnet: VRF day seed, setup, delegation to the ER,
   session-key moves on the ER, rejected cheats, settle with commit and undelegate, and a replay check of the committed move log.
   Evidence: [docs/decisions.md](docs/decisions.md), [traces/](traces/).
-- **M2** (web UI, sponsor): plays full shifts in the browser on devnet with no wallet; Vercel project linked, not deployed yet.
+- **M2** (web UI, sponsor): live at **https://stall-dash.vercel.app**, playable with no wallet and no popup (devnet).
   Local: `npm run dev:api` (sponsor key from `keys/`) and `npm run dev`. Checks: `npx ts-node scripts/check-run.ts <run>`,
   `npx ts-node scripts/simulate-balance.ts`, `npx ts-node scripts/day-status.ts`.
-- Next: live URL checks (incognito, phones), then M3 STALL mint, `verify_run`, leaderboard, Verify and "Try to break it" panels.
+- Next: M3 STALL mint, `verify_run`, leaderboard, Verify and "Try to break it" panels.
 
 ## Stack (pinned)
 

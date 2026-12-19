@@ -1,0 +1,7 @@
+run HBYPMv23hwQRRX83aDfuE2NDym1RqCgKByKLvyp7psKG owner stall-dash program (back on Solana)
+day 20261219 (VRF), phase settled, 144 moves, log 144 words
+account: revenue 78, stock cost 96, profit -18, served 5, skipped 112, binned 0
+replay:  revenue 78, stock cost 96, profit -18, served 5, skipped 112, binned 0
+serving moves span 60.2 s by the log's slot deltas
+REPLAY MATCHES the on-chain run
+https://explorer.solana.com/address/HBYPMv23hwQRRX83aDfuE2NDym1RqCgKByKLvyp7psKG?cluster=devnet

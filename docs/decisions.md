@@ -180,3 +180,24 @@ GitHub login connection), so deploys are `npx vercel deploy --prod`. `.vercelign
 
 **Move log stays at 200 moves (decided 18 Dec 2026).** As the brief says. The simulation shows fast players (3+ taps/s)
 can fill it before the 60 s bell; the app then says "That's the 200-move limit for one shift. The bell rings at 60 s."
+
+**Live deploy, Sat 19 Dec 2026: https://stall-dash.vercel.app** (Vercel project `stall-dash`, deployed with `npx vercel deploy --prod`).
+Fixes needed on Vercel: Node pinned to 24.x; install with `npm install` (Vercel's npm rejected the lockfile under `npm ci`
+over the optional `ws` add-ons); `uuid` pinned to 11.1.1 for `rpc-websockets` (npm `overrides`), because its uuid 14 is
+ESM-only and Vercel's function loader cannot `require()` ESM (both functions crashed at load; reproduced locally with
+`node --no-experimental-require-module`). The sponsor now re-reads today's Day when two first-of-day setups race
+(one got "account already in use", system error 0, at 09:44 UTC).
+
+Live checks (from Lagos):
+- Guards: `/api/day` without the cron secret 401; `GET /api/setup` 405; forged burner signature 401.
+- Sponsor round trip (`scripts/api-smoke.ts https://stall-dash.vercel.app --settle`, `traces/m2-live-api-smoke.log`):
+  setup answered in 2.7 s, run on the ER 9.0 s after the first call, open, settle, commit all OK.
+- Fresh browser (no prior storage, no wallet provider): first contentful paint 2.77 s (HTML 1.2 s, 173 kB JS);
+  a new visitor with cached assets was playable (stall ready) 3.8 s after navigation start. The app's browser pane
+  was hidden during this load, so treat the paint time as rough. curl from the same network, three runs: HTML first
+  byte 0.54-0.63 s, the 177 kB JS bundle in 1.3-2.0 s. Most of first paint is the JS download from Lagos.
+- Full shift on the live URL (desktop size, DOM-click bot at about 2 taps/s): 144 moves, median confirmation 293 ms,
+  profit -18; replay matches; serving moves span 60.2 s (`traces/m2-live-shift-check.log`, run HBYPMv23hwQRRX83aDfuE2NDym1RqCgKByKLvyp7psKG).
+- Phone size, Android Chrome emulation (375x812, touch): buying and the first serve by real taps, rest by the DOM bot:
+  61 moves, median 272 ms, profit -20; replay matches, 60.5 s of serving (`traces/m2-live-android-shift-check.log`).
+- Not done: real iPhone Safari (no Xcode on this Mac for the iOS Simulator) and a real Android phone.
