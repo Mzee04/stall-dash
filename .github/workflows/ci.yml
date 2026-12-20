@@ -1,0 +1,54 @@
+# Stall Dash CI: Rust unit tests, codec check, consistency check, typecheck,
+# app build, and the on-chain program built as SBPF v3 (what devnet runs).
+# No keys and no network calls to Solana: devnet tests run locally (scripts/e2e.ts).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit tests, consistency, app build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - uses: Swatinem/rust-cache@v2
+      - name: Rust unit tests (rules, market, log, replay, board)
+        run: cargo test -p stall-dash --release
+      - name: Codec matches Anchor's coder
+        run: npx ts-node tests/codec.test.ts
+      - name: Name, track and description identical in README, JUDGES, SUBMISSION
+        run: npx ts-node -T scripts/check-consistency.ts
+      - name: Typecheck
+        run: npm run typecheck
+      - name: App build
+        run: npm run build
+
+  program:
+    name: Program build (SBPF v3)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Solana CLI 3.1.10 (cargo build-sbf)
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v3.1.10/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Build, as anchor build does (SBPF v3)
+        run: |
+          cargo build-sbf --arch v3 --manifest-path programs/stall-dash/Cargo.toml 2>&1 | tee build.log
+          test "${PIPESTATUS[0]}" -eq 0
+      - name: No stack frame overflows, ELF is SBPF v3
+        run: |
+          if grep -q "overflows" build.log; then grep "overflows" build.log; exit 1; fi
+          python3 -c "d=open('target/deploy/stall_dash.so','rb').read(); assert d[48] == 3, d[48]; print(f'SBPF v3, {len(d)} bytes')"

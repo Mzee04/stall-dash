@@ -15,7 +15,8 @@
     "dev:api": "ts-node scripts/dev-api.ts",
     "build": "vite build --config app/vite.config.mts",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p app",
-    "test": "cargo test -p stall-dash --release && ts-node tests/codec.test.ts && npm run typecheck && npm run build"
+    "test": "cargo test -p stall-dash --release && ts-node tests/codec.test.ts && ts-node -T scripts/check-consistency.ts && npm run typecheck && npm run build",
+    "consistency": "ts-node -T scripts/check-consistency.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "1.2.2",

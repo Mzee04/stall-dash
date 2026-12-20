@@ -1,0 +1,31 @@
+Stall Dash: copy for the submission form
+Paste into https://build.magicblock.app/?stage=blitz#submit (you log in with Telegram and fill your own details).
+Field names follow the v10 form; check them when logged in.
+
+== You fill these (not stored here) ==
+First and last name, email, country, role(s), Solana wallet for prizes (your own wallet, not a Stall Dash key),
+X handle, team Telegram handles.
+
+== Project ==
+Name: Stall Dash
+
+Track: Solana Blitz v11: Play the Market
+
+Description:
+Stall Dash is a 60-second night-market stall game on Solana. Before each shift you buy stock at today's ingredient prices, which MagicBlock VRF draws along with today's crowd. Then you serve customers as fast as you can, and every stock, ingredient, serve and bin action is a free transaction on a MagicBlock Ephemeral Rollup. Your profit is your score, and you keep it as Stall Shares, an on-chain token in your wallet that you can hold, send or redeem for stall upgrades. No wallet install, no real money, no wager.
+
+Categories (up to 3): pick from the form's list; the gaming category first.
+Project website: https://stall-dash.vercel.app
+GitHub repo: https://github.com/Mzee04/stall-dash
+Pitch & Demo (video): PENDING: unlisted YouTube link after recording
+Explorer link (integration proof): https://explorer.solana.com/address/8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG?cluster=devnet
+
+== Optional: on-chain addresses (activity boost: delegations and VRF requests count) ==
+Program ID: 8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG
+Relayer / fee-payer wallet (the devnet sponsor): HxiXvT7esZowPAPYmpeFJWr1dNqRwUCQ1HqaHQ4xRZYA
+Fee vault: none (players pay no fees)
+STALL mint: FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3
+Delegation (setup + delegate to the ER), 20 Dec live shift: tVJwLbio76hhqdoNeuKXLT24tPoXw1xrUTfXgXGoWbkcmf8yQcC2VsiG7KSBHgsX2xWooCTdFrHqSgCvQWsHCLq
+Delegation, 17 Dec scripted shift: 2gGG1TkbGpTwGn7ga3TM9MAukkeBmCrSeXWtfbZ1haScTfUdsfunGUiMfMNTHuFoEbebQXwRbaoKUi6SAo3hRxpn
+VRF request / callback, day 20261220: gynieXv6fCrKZs3row5p1p5RkZy1b7j6afbB1U7MtYGJRvzpZSqSecWdFj1QfycvfDq6P6pyibYXiy1Ctrj6MqH / VgNBJFbrjmnkLpjk2SAKV5AcYSciNUFByadkaKG2QWCGQ1rBtm7ZM9C8RTHDmHjYDxUo3zLcJJmX5DEtm3ehsHF
+VRF request / callback, day 20261217: 4bvF43nNqF1V3PNNua7a56QBUMsRjTeZrb2AkqwPuWb6MVyDQ99FgsR1NtbpLysQSY5JEeBzmpy5a6wzqUPjK391 / 2t6thKX264sKQwmsBeqyX4EZNfLgpmco9coF2LQsvGucwCtsvNThcfRSH7vm1192qB9GTxxzHUbojU4N9Zea9LgT
