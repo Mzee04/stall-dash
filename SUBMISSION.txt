@@ -25,7 +25,8 @@ Program ID: 8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG
 Relayer / fee-payer wallet (the devnet sponsor): HxiXvT7esZowPAPYmpeFJWr1dNqRwUCQ1HqaHQ4xRZYA
 Fee vault: none (players pay no fees)
 STALL mint: FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3
-Delegation (setup + delegate to the ER), 20 Dec live shift: tVJwLbio76hhqdoNeuKXLT24tPoXw1xrUTfXgXGoWbkcmf8yQcC2VsiG7KSBHgsX2xWooCTdFrHqSgCvQWsHCLq
+Delegation (setup + delegate to the ER), 20 Dec live shift (run 5kEyNb, +72): tVJwLbio76hhqdoNeuKXLT24tPoXw1xrUTfXgXGoWbkcmf8yQcC2VsiG7KSBHgsX2xWooCTdFrHqSgCvQWsHCLq
+Delegation, 20 Dec browser shift in traces/e2e-run.md (run EdQRqF, +72): 3t7CjkVkrb5rtUpvWyKWkPVuBnnMDf4jZkSAG8o1w2X4iowoanVFThKhomejwoyf8YEVmMsuK6yhPBKQS8W9k54m
 Delegation, 17 Dec scripted shift: 2gGG1TkbGpTwGn7ga3TM9MAukkeBmCrSeXWtfbZ1haScTfUdsfunGUiMfMNTHuFoEbebQXwRbaoKUi6SAo3hRxpn
 VRF request / callback, day 20261220: gynieXv6fCrKZs3row5p1p5RkZy1b7j6afbB1U7MtYGJRvzpZSqSecWdFj1QfycvfDq6P6pyibYXiy1Ctrj6MqH / VgNBJFbrjmnkLpjk2SAKV5AcYSciNUFByadkaKG2QWCGQ1rBtm7ZM9C8RTHDmHjYDxUo3zLcJJmX5DEtm3ehsHF
 VRF request / callback, day 20261217: 4bvF43nNqF1V3PNNua7a56QBUMsRjTeZrb2AkqwPuWb6MVyDQ99FgsR1NtbpLysQSY5JEeBzmpy5a6wzqUPjK391 / 2t6thKX264sKQwmsBeqyX4EZNfLgpmco9coF2LQsvGucwCtsvNThcfRSH7vm1192qB9GTxxzHUbojU4N9Zea9LgT
