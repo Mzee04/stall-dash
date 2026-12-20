@@ -292,3 +292,30 @@ Live checks (from Lagos):
   passed all 14 checks: profit +60, replay matches (`traces/m4-e2e-run.log`). `scripts/finish-run.ts` then verified it
   (FUq1XPHhHGXy8oaSckEGTudUZncMPRwxs6EC6iP2J3FoJ88F6pBkC5FMvgAE2b6iRyojJ5P2Hk3MvtiiH9xZX9D, 60 STALL to the script's
   throwaway key). Totals: 22 verified runs (17-20 Dec), 308 STALL minted, 50 burned, supply 258.
+
+## M5: submission pack (20 Dec 2026)
+
+- **CI** (`.github/workflows/ci.yml`): Rust unit tests, codec check, consistency check, typecheck, app build, and the
+  program built as SBPF v3 with a stack-overflow and `e_flags` check. The first run failed: `cargo build-sbf` 3.1.10
+  defaults to platform tools v1.52, which has no SBPF v3 standard library ("can't find crate for `std`").
+  Anchor 1.2.2 builds with v1.57; `--tools-version v1.57 --arch v3` gives the same 520,536 bytes as the deployed build
+  (compared locally). Second run green.
+- **e2e** now ends with `verify_run` through the same code as `/api/finish`: STALL minted = max(profit, 0), Run
+  marked verified, run on today's board. Ran twice in a row, both passed (18 checks each, profit +60, 60 STALL each):
+  `traces/e2e-output.log`.
+- **Browser shift for `traces/e2e-run.md`** (live site, phone size, storage cleared, no wallet): +72, 163 moves,
+  median confirmation 239 ms, 72 STALL minted. Played by a script clicking the real buttons; the program pace-flagged
+  it (median gap 4 tenths), as designed. Last tap to the mint transaction: 7 s by block times (settle 2 s, commit 1 s,
+  verify_run 4 s). The earlier 23-34 s "bell to minted line" figures were page timers on 20 Dec morning; this one is
+  on-chain block times, so the two are listed separately in JUDGES.md.
+- **`scripts/check-tx.ts`** now asks the RPC for transaction version 1: the ER's commit on Solana
+  (fee payer `MUS3hc9TCw4cGC12vHNoYcCGzJG1txjgQLZWVoeNHNd`) is a version 1 transaction, which web3.js 1.x rejects.
+- **Totals** (`scripts/stats.ts`, `traces/m5-stats.log`): 39 shifts set up, 25 played, all 25 settled and verified,
+  14 set up and never played (still delegated: page loads with no buy). 4 market days, all VRF.
+- **Secret scan of the whole git history**: no keypair JSON arrays, no PEM keys, no env values; of 149 base58 strings
+  that decode to 64 bytes, 0 are Solana secret keys (each checked: the last 32 bytes are not the public key of the
+  first 32), so all are signatures. `keys/`, `.env.local`, `target/`, `node_modules/`, `dist/` and `.vercel/` are ignored.
+- **Cover and end card**: `docs/cover/cover.png` and `end-card.png` (1600 x 900), rendered from the HTML beside them
+  with headless Chrome. Name "Toyyib Olamilekan", no location line. The prices on the cover are day 20261220's real draw.
+- **Video**: not recorded (no screen recorder here). `docs/VIDEO.md` is the shot list; `docs/video-captions.srt` the
+  captions.

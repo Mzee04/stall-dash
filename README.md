@@ -40,7 +40,8 @@ Judges: [JUDGES.md](JUDGES.md) has the 2-minute path, the rubric map, the MagicB
 |---|---|
 | Program | [8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG](https://explorer.solana.com/address/8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG?cluster=devnet) |
 | STALL mint | [FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3](https://explorer.solana.com/address/FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3?cluster=devnet) |
-| A full scripted shift, every signature | [traces/m4-e2e-run.log](traces/m4-e2e-run.log) (20 Dec, 3-5 coin prices), [traces/m1-e2e-run3.log](traces/m1-e2e-run3.log) (17 Dec) |
+| One browser shift on the live site, every step with signatures and screenshots | [traces/e2e-run.md](traces/e2e-run.md) (20 Dec: +72, 72 STALL minted 7 s after the last tap) |
+| The scripted shift, twice in a row (setup to verify_run and mint) | [traces/e2e-output.log](traces/e2e-output.log) (20 Dec, both passed); older: [traces/m4-e2e-run.log](traces/m4-e2e-run.log), [traces/m1-e2e-run3.log](traces/m1-e2e-run3.log) |
 | VRF request and callback | [request](https://explorer.solana.com/tx/4bvF43nNqF1V3PNNua7a56QBUMsRjTeZrb2AkqwPuWb6MVyDQ99FgsR1NtbpLysQSY5JEeBzmpy5a6wzqUPjK391?cluster=devnet), [callback](https://explorer.solana.com/tx/2t6thKX264sKQwmsBeqyX4EZNfLgpmco9coF2LQsvGucwCtsvNThcfRSH7vm1192qB9GTxxzHUbojU4N9Zea9LgT?cluster=devnet) (day 20261217) |
 | Verify and mint (26 STALL) | [4aUqf8aC...](https://explorer.solana.com/tx/4aUqf8aCn18czzbFp8ZyDFfr2zsFSWDggdu6c5PzvyUTw6z5vFWwX84grPSJoKV2f1h9ewtoUuQsdJ3x3S8oSP7r?cluster=devnet) |
 | Send, Upgrade, feedback | [send 1 STALL](https://explorer.solana.com/tx/3uY7Vcab1rUtrdbXyXVL77hnHSPVQ8gY6DAdCCgn8DoaA2zgpsxAVa7HRUQCaYVD3s1UqsmoChScBVAozQtVKLaj?cluster=devnet), [burn 50 for Lanterns](https://explorer.solana.com/tx/4MmZZCY5bZWHDGmirSwLRG5Eit9URahVGfSCKskWjCGmbPqRi8PURV54eKxpnaDzPxdhGPfgUU9wcZeFVTVAFS4L?cluster=devnet), [feedback](https://explorer.solana.com/tx/28yq3irAb8kNj2P4gTY8NaphYuE8ATWTF1drX8dzg4TLhsyKGnYSNH6eBQ2PsNhNnLAhQqU8Pk9Qpo8WaYmWWLFJ?cluster=devnet) ([trace](traces/m4-send-upgrade-feedback.log)) |
@@ -52,11 +53,13 @@ Judges: [JUDGES.md](JUDGES.md) has the 2-minute path, the rubric map, the MagicB
 
 - **M0-M3** done: program, ER moves with session keys, VRF day market, web app with a sponsor, live deploy, on-chain
   replay, STALL mint, daily board, Your stall, Verify panel, Try to break it.
-- **M4** (in progress): wider price gap (3-5 coins from 20 Dec), end-of-shift feedback, outside players.
-- Next: M5 submission pack.
+- **M4** done: wider price gap (3-5 coins from 20 Dec), end-of-shift feedback, Send and Upgrade checked on-chain.
+- **M5** (in progress): submission pack ([SUBMISSION.txt](SUBMISSION.txt), CI, [traces/e2e-run.md](traces/e2e-run.md),
+  cover in [docs/cover](docs/cover), video plan in [docs/VIDEO.md](docs/VIDEO.md)). Open: outside players, the demo video.
 
 Local: `npm run dev:api` (sponsor key from `keys/`) and `npm run dev`. Tests: `npm test` (Rust unit tests, codec check
-against Anchor's coder, typecheck, production build); `npx ts-node scripts/e2e.ts` plays one real shift on devnet.
+against Anchor's coder, consistency check, typecheck, production build); `npx ts-node scripts/e2e.ts` plays one real
+shift on devnet. CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the tests and builds the program as SBPF v3.
 
 ## Stack (pinned)
 
@@ -93,4 +96,7 @@ npx ts-node scripts/check-run.ts <run>  # replay a run's log offline and compare
 npx ts-node scripts/list-players.ts     # every stall: nickname, shifts, best profit, feedback
 npx ts-node scripts/check-tx.ts <sig>... [--player <key>]  # STALL balance changes and program logs
 npx ts-node -T scripts/tune-market.ts   # price-range balance simulation (1,000 simulated days)
+npx ts-node -T scripts/day-basket.ts    # today's margins and a thoughtful basket
+npx ts-node -T scripts/stats.ts         # totals: shifts started, settled, verified, moves, VRF days, STALL
+npx ts-node -T scripts/check-consistency.ts  # name, track, description identical in README, JUDGES, SUBMISSION
 ```

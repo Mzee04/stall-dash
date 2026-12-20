@@ -1,0 +1,14 @@
+# Stall Dash devnet totals, 2026-12-20T09:11:39.171Z (program 8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG)
+
+days: 4; 20261217 VRF, 20261218 VRF, 20261219 VRF, 20261220 VRF
+stalls (players' profiles): 32
+shifts started: 39 (25 back on Solana, 14 still delegated to the ER)
+  still on the ER: 14 set up, never played
+settled: 25 (64%); verified by replay: 25 (64%); pace flagged: 7
+moves per settled shift: median 64, min 0, max 163
+profit per verified shift: median 0, min -100, max 72
+  20261217: 10 on Solana, 10 verified, profits -100 0 -2 26 0 26 -16 26 26 -48
+  20261218: 3 on Solana, 3 verified, profits -13 -13 -6
+  20261219: 6 on Solana, 6 verified, profits -20 0 0 0 -69 -18
+  20261220: 6 on Solana, 6 verified, profits 60 72 60 60 72 72
+STALL minted by verify_run: 500; supply now 450

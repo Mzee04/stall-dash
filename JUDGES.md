@@ -59,17 +59,20 @@ All on Solana devnet with the devnet-us ER, measured from Lagos. Each row names 
 |---|---|---|
 | ER move confirmation, live site, desktop | median 293 ms over 144 moves (18 Dec); median 1,107 ms over 89 moves (20 Dec, 09:35 WAT) | runs HBYPMv23hwQRRX83aDfuE2NDym1RqCgKByKLvyp7psKG (`traces/m2-live-shift-check.log`) and 5kEyNb1ZYGLjLXGeB3xNcZLExErQL843J4t1b4fxeqRW (bell screen) |
 | ER move confirmation, local build, same devnet ER | median 563 ms over 123 moves (20 Dec, 09:37 WAT) | run FzJj2DW6MQ9sEQhxLAhmYRX9SPsCgB73f2eQ8nQL59WR (bell screen) |
-| ER move confirmation, live site, phone size | median 272 ms over 61 moves | `traces/m2-live-android-shift-check.log` |
-| ER reply, scripted shift | p50 255 to 392 ms, p95 756 to 1,982 ms (3 runs, 104 moves each) | `traces/m1-e2e-run*.log` |
+| ER move confirmation, live site, phone size | median 272 ms over 61 moves (19 Dec); median 239 ms over 163 moves (20 Dec, 10:05 WAT) | `traces/m2-live-android-shift-check.log`; `traces/e2e-run.md` (bell screen) |
+| ER reply, scripted shift | p50 255 to 392 ms, p95 756 to 1,982 ms (3 runs, 104 moves each, 17 Dec); p50 236 and 453 ms, p95 1,106 and 882 ms (2 runs back to back, 62 moves each, 20 Dec) | `traces/m1-e2e-run*.log`; `traces/e2e-output.log` |
 | Fees paid by the player | 0 SOL: both test players hold 0 SOL after shifts, Send and Upgrade; the sponsor is fee payer on Solana and ER moves carry no fee | `traces/m4-send-upgrade-feedback.log` |
 | A shift under the 3-5 coin prices | profit +72 (revenue 171, stock cost 99, 9 served), on the live site and on the local build, 20 Dec | verify_run 3vjAeTqLsuyZenmi88vGnU3H3HfwSBFRezjXRiBh1rpahqk7LjbpB9xDi8kGXwzUYeebkhFRSvzQpmfRf9X3RWBB ("replay of 89 moves matches, profit 72, minted 72 STALL") |
 | Bell to "STALL minted" on screen | 34.0 s (live site), 22.9 s (local build), 20 Dec | page timer; includes settle, commit back to Solana and `verify_run` |
+| Last tap to the mint, on-chain | 7 s (live site, 20 Dec 10:06 WAT): last tap 09:06:14 UTC, settle on the ER 09:06:16, commit on Solana 09:06:17, verify_run and mint 09:06:21 | block times (1 s resolution), `traces/e2e-run.md` |
 | Sponsor cost per shift (rent for Stall, Run, log, session token, delegation) | about 0.0094 SOL | sponsor balance 1.9906 to 1.9405 SOL over 5 setups, `docs/decisions.md` |
 | VRF callback after request | 1.1 s (day 20261217) | request 4bvF43nNqF1V3PNNua7a56QBUMsRjTeZrb2AkqwPuWb6MVyDQ99FgsR1NtbpLysQSY5JEeBzmpy5a6wzqUPjK391, callback 2t6thKX264sKQwmsBeqyX4EZNfLgpmco9coF2LQsvGucwCtsvNThcfRSH7vm1192qB9GTxxzHUbojU4N9Zea9LgT |
 | On-chain replay cost | 51,831 compute units for a 144-move log | `check_run` simulation, `docs/decisions.md` (M3) |
-| Shifts verified by replay | 22, every settled run from 17 to 20 Dec (10, 3, 6, 3 by day); every replay matched | Board account of each day, `traces/m4-finish-e2e-run.log` |
-| STALL minted | 308 minted (26 x 4, 72, 72, 60), 50 burned, supply 258 (20 Dec) | `getTokenSupply` on mint FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3 |
-| Scripted end-to-end shift under the 3-5 coin prices | 14 checks passed; profit +60, the committed log replays to the same result | `traces/m4-e2e-run.log` (an earlier attempt stopped on a network connect timeout: `traces/m4-e2e-run1-network-error.log`) |
+| Shifts on devnet, 17 to 20 Dec (all ours so far: test stalls and scripts) | 39 set up by the sponsor. 25 played: all 25 settled and verified by replay (10, 3, 6, 6 by day), every replay matched, 7 pace flagged (our scripted players). 14 set up and never played (page loads with no buy; still on the ER) | `npx ts-node -T scripts/stats.ts`, `traces/m5-stats.log` (20 Dec 09:11 UTC) |
+| Moves per shift | median 64 over the 25 settled shifts (0 to 163) | same |
+| Market days | 4 days, all seeded by MagicBlock VRF, 0 fallback days | same |
+| STALL | 500 minted by verify_run, 50 burned (one Upgrade), 1 sent (one Send); supply 450 | same; `getTokenSupply` on mint FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3; `traces/m4-send-upgrade-feedback.log` |
+| Scripted end-to-end shift, twice in a row | both passed, 18 checks each: setup, delegation, ER play with 5 refused moves (over budget, settle early, stranger key, empty-plate serve, serve after 60 s), settle, commit, replay, verify_run, STALL minted = profit (+60), on the board | `traces/e2e-output.log` (20 Dec; an earlier attempt stopped on a network connect timeout: `traces/m4-e2e-run1-network-error.log`) |
 | First load to "Stall ready" | 3.8 s (cached assets); HTML first byte 0.54 to 0.63 s | `docs/decisions.md` (M2) |
 | Balance, simulated (not real play) | thoughtful basket: profit p50 54, inside 30-80 on 88.7% of 1,000 simulated days, profitable on all | `scripts/tune-market.ts`, `traces/m4-tune-market.log` |
 
