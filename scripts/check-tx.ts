@@ -15,12 +15,15 @@ import { StallAccount, decodeAccount } from "../shared/codec";
   const mint = mintPda();
   console.log(`Checked ${new Date().toISOString()} on devnet (read-only)`);
   for (const sig of sigs) {
-    const tx = await base.getTransaction(sig, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
+    // Raw RPC: the ER's commit on Solana is a version 1 transaction, which web3.js 1.x will not request.
+    const res: any = await (base as any)._rpcRequest("getTransaction", [sig, { encoding: "json", maxSupportedTransactionVersion: 1, commitment: "confirmed" }]);
+    if (res.error) throw new Error(`${sig}: ${res.error.message}`);
+    const tx = res.result;
     if (!tx) { console.log(`\n${sig}: not found`); continue; }
     const bal = (arr: any[] | null | undefined) =>
       (arr ?? []).filter((b) => b.mint === mint.toBase58()).map((b) => `${b.owner.slice(0, 8)}… ${b.uiTokenAmount.uiAmountString}`).join(", ") || "-";
     console.log(`\n${sig}`);
-    console.log(`  ${tx.meta?.err ? `FAILED ${JSON.stringify(tx.meta.err)}` : "ok"} · fee payer ${tx.transaction.message.staticAccountKeys[0].toBase58()} · ${new Date((tx.blockTime ?? 0) * 1000).toISOString()}`);
+    console.log(`  ${tx.meta?.err ? `FAILED ${JSON.stringify(tx.meta.err)}` : "ok"} · fee payer ${tx.transaction.message.accountKeys[0]} · ${new Date((tx.blockTime ?? 0) * 1000).toISOString()}`);
     console.log(`  STALL before: ${bal(tx.meta?.preTokenBalances)} | after: ${bal(tx.meta?.postTokenBalances)}`);
     for (const l of tx.meta?.logMessages ?? []) if (/Instruction: |Program log: [A-Z]/.test(l) && !/ComputeBudget/.test(l)) console.log(`  ${l.trim()}`);
   }
