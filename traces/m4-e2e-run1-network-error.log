@@ -1,0 +1,35 @@
+# Stall Dash devnet e2e, 2026-12-20T08:41:33.906Z
+base RPC https://api.devnet.solana.com
+ER RPC   https://devnet-us.magicblock.app (validator MUS3hc9TCw4cGC12vHNoYcCGzJG1txjgQLZWVoeNHNd)
+program  8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG  https://explorer.solana.com/address/8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG?cluster=devnet
+sponsor  HxiXvT7esZowPAPYmpeFJWr1dNqRwUCQ1HqaHQ4xRZYA  1.65596945 SOL
+day      20261220 (UTC)
+
+[08:41:37] 1 Config 6SMFewfHf2Xa6SqHWT2K7axZ42oATj9XqLttzrSmQ2Ui, STALL mint FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3
+    VRF callback (seed_day): https://explorer.solana.com/tx/VgNBJFbrjmnkLpjk2SAKV5AcYSciNUFByadkaKG2QWCGQ1rBtm7ZM9C8RTHDmHjYDxUo3zLcJJmX5DEtm3ehsHF?cluster=devnet
+    VRF request: https://explorer.solana.com/tx/gynieXv6fCrKZs3row5p1p5RkZy1b7j6afbB1U7MtYGJRvzpZSqSecWdFj1QfycvfDq6P6pyibYXiy1Ctrj6MqH?cluster=devnet
+    Day 13XQDQn4x9WSviBEKU2ueT56QqCgeb6TJSy36AHT45Cz  https://explorer.solana.com/address/13XQDQn4x9WSviBEKU2ueT56QqCgeb6TJSy36AHT45Cz?cluster=devnet
+
+    Today's market, day 20261220: seed source VRF
+    prices:  Noodles 4 | Chili 3 | Skewer 3 | Tea 5 | Rice 5 | Greens 4
+    crowd wants: Tea (8), Night-market combo (7), Rice bowl (4); crowd 203 customers
+    OK   shared/game.ts derives the same prices, demand and crowd size as the program
+
+[08:41:43] 3 burner P4xk6qxa3fYP5WTYUjBVCcQHDmyFi7FQWtWiWnNMQxM, session key HHmBZUf9K5frCwQUv41FFrDbXRurz54yupGyp83nqwLH (0 SOL each)
+    Run 67sGkBNbri7SB8durDqCiYXkoFn2r56gLqvL71M1bor6  RunLog FU62MwzAS3GuyA6LBv1e6XKuwhN59tTo2rwGZyQCuHjU  SessionTokenV2 8qPWUrKgAEJJrCgZJZKVmi3AgJcM3VRMcyATaKwgKPEL
+[08:41:49] 4a create_session_v2 + create_run (base, sponsor pays)
+    https://explorer.solana.com/tx/2ssp9nzcm1VHUvitWDosw7AzQN3et81dWLu6gSiAJHY1isAuexL7KGb3KDhjfQbvyUJ7VRMeQBNiNYuTyqSGt1Lr?cluster=devnet
+[08:41:58] 4b delegate_run: Run + RunLog to devnet-us (base)
+    https://explorer.solana.com/tx/2atzFFCqiac478DhNfztJDjNNYYL274ZgYUqixrVEGS1uoQwMyhg2mi4WK4q4pkM7jScnqnKRLXLmTJoTthdvfe1?cluster=devnet
+TypeError: fetch failed
+    at node:internal/deps/undici/undici:15845:13
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async ClientBrowser.callServer (/Users/mzee/stall-dash/node_modules/@solana/web3.js/src/connection.ts:1709:17) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: api.devnet.solana.com:443, timeout: 10000ms)
+      at onConnectTimeout (node:internal/deps/undici/undici:1690:23)
+      at Immediate._onImmediate (node:internal/deps/undici/undici:1671:11)
+      at processImmediate (node:internal/timers:504:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT'
+  }
+}
+exit 1

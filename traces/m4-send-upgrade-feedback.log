@@ -1,0 +1,33 @@
+Checked 2026-12-20T08:40:53.571Z on devnet (read-only)
+
+3uY7Vcab1rUtrdbXyXVL77hnHSPVQ8gY6DAdCCgn8DoaA2zgpsxAVa7HRUQCaYVD3s1UqsmoChScBVAozQtVKLaj
+  ok · fee payer HxiXvT7esZowPAPYmpeFJWr1dNqRwUCQ1HqaHQ4xRZYA · 2026-12-20T08:39:56.000Z
+  STALL before: 7Mzk6e7t… 72, SBFKm2kk… 72 | after: 7Mzk6e7t… 71, SBFKm2kk… 73
+  Program log: CreateIdempotent
+
+4MmZZCY5bZWHDGmirSwLRG5Eit9URahVGfSCKskWjCGmbPqRi8PURV54eKxpnaDzPxdhGPfgUU9wcZeFVTVAFS4L
+  ok · fee payer HxiXvT7esZowPAPYmpeFJWr1dNqRwUCQ1HqaHQ4xRZYA · 2026-12-20T08:40:11.000Z
+  STALL before: 7Mzk6e7t… 71 | after: 7Mzk6e7t… 21
+  Program log: Instruction: UpgradeStall
+  Program log: Upgrade 0 bought: burned 50 STALL
+
+28yq3irAb8kNj2P4gTY8NaphYuE8ATWTF1drX8dzg4TLhsyKGnYSNH6eBQ2PsNhNnLAhQqU8Pk9Qpo8WaYmWWLFJ
+  ok · fee payer HxiXvT7esZowPAPYmpeFJWr1dNqRwUCQ1HqaHQ4xRZYA · 2026-12-20T08:38:27.000Z
+  STALL before: - | after: -
+  Program log: Instruction: LeaveFeedback
+
+3vjAeTqLsuyZenmi88vGnU3H3HfwSBFRezjXRiBh1rpahqk7LjbpB9xDi8kGXwzUYeebkhFRSvzQpmfRf9X3RWBB
+  ok · fee payer HxiXvT7esZowPAPYmpeFJWr1dNqRwUCQ1HqaHQ4xRZYA · 2026-12-20T08:35:22.000Z
+  STALL before: - | after: SBFKm2kk… 72
+  Program log: Instruction: VerifyRun
+  Program log: Create
+  Program log: Initialize the associated token account
+  Program log: Verified: replay of 89 moves matches, profit 72, minted 72 STALL, board rank 1 of 1, median gap 6 tenths
+
+player 7Mzk6e7tsbzrxBvijA7sdtLffV7CKPZVU7j3PNkRSL4P: STALL 21, SOL 0
+  Stall: nickname "ClaudeTest", shifts 1, best 72, lifetime 72, cosmetics bits 1, feedback fun 3 clear 1 again 2 (1 yes, 2 no)
+
+player SBFKm2kkP9dq7jBkmKpQyB5CSarQErjeEr2rkhptU38: STALL 73, SOL 0
+  Stall: nickname "", shifts 1, best 72, lifetime 72, cosmetics bits 0, feedback fun 0 clear 0 again 0 (1 yes, 2 no)
+
+STALL supply 198

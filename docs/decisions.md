@@ -264,3 +264,31 @@ Live checks (from Lagos):
   market; the first rule-1 day is 20261220, seeded by the 00:02 UTC cron or the first visitor.
 - Upgrades with a bigger program need an extend first; the loader then trims ProgramData back to the new size and refunds
   the extra rent (deployer 3.6447 -> 3.6404 SOL for this upgrade).
+
+## M4: first day under the new prices, Send, Upgrade, feedback (Sun 20 Dec 2026, morning)
+
+- **Day 20261220** was seeded by VRF under price rule 1 (request
+  gynieXv6fCrKZs3row5p1p5RkZy1b7j6afbB1U7MtYGJRvzpZSqSecWdFj1QfycvfDq6P6pyibYXiy1Ctrj6MqH, callback
+  VgNBJFbrjmnkLpjk2SAKV5AcYSciNUFByadkaKG2QWCGQ1rBtm7ZM9C8RTHDmHjYDxUo3zLcJJmX5DEtm3ehsHF). Prices 4,3,3,5,5,4; margins
+  Tea 0, Rice bowl 3, Noodle bowl 5, Skewer plate 8, Chili noodles 9, Night-market combo 10 (`scripts/day-basket.ts`).
+- **Two shifts by our in-page test bot** (thoughtful basket from `scripts/day-basket.ts`, bought with the + buttons, then
+  serving at uneven 0.35-0.9 s gaps and waving on Tea): live site run 5kEyNb1ZYGLjLXGeB3xNcZLExErQL843J4t1b4fxeqRW, 89
+  moves, profit +72, median confirmation 1,107 ms, minted line 34.0 s after the bell, not pace flagged (median gap 6
+  tenths); local build run FzJj2DW6MQ9sEQhxLAhmYRX9SPsCgB73f2eQ8nQL59WR, 123 moves, +72, 563 ms, 22.9 s. Same basket
+  and same day, so the same 9 dishes. Confirmations were slower than on 18 Dec (293 ms live); the time to mint is
+  mostly the commit back to Solana.
+- **Send, Upgrade, feedback** through the Your stall panel and the bell card, from the local build (token moves only
+  from a local development host; same devnet program and the same `/api/player` code as the live site):
+  send 1 STALL 3uY7Vcab1rUtrdbXyXVL77hnHSPVQ8gY6DAdCCgn8DoaA2zgpsxAVa7HRUQCaYVD3s1UqsmoChScBVAozQtVKLaj (72 -> 71,
+  recipient 72 -> 73); Lanterns 4MmZZCY5bZWHDGmirSwLRG5Eit9URahVGfSCKskWjCGmbPqRi8PURV54eKxpnaDzPxdhGPfgUU9wcZeFVTVAFS4L
+  (burned 50, cosmetics bit 1); feedback 28yq3irAb8kNj2P4gTY8NaphYuE8ATWTF1drX8dzg4TLhsyKGnYSNH6eBQ2PsNhNnLAhQqU8Pk9Qpo8WaYmWWLFJ
+  (test values fun 3, clear yes, again no). Both test players hold 0 SOL. `traces/m4-send-upgrade-feedback.log`.
+- The first Send attempt never reached the chain: the dev API's `getAccountInfo` got "fetch failed" from devnet RPC
+  and the panel said "Solana devnet did not answer. Try again in a moment."; the retry went through.
+- Our own test stalls, left out of the players table: SBFKm2kkP9dq7jBkmKpQyB5CSarQErjeEr2rkhptU38 (live site) and
+  7Mzk6e7tsbzrxBvijA7sdtLffV7CKPZVU7j3PNkRSL4P ("ClaudeTest", local build), plus every unnamed stall from before 20 Dec.
+- **End-to-end test, 20 Dec:** the first attempt stopped at setup on a 10 s connect timeout to api.devnet.solana.com
+  (`traces/m4-e2e-run1-network-error.log`), after confirming `shared/game.ts` re-derives the rule-1 prices. The second
+  passed all 14 checks: profit +60, replay matches (`traces/m4-e2e-run.log`). `scripts/finish-run.ts` then verified it
+  (FUq1XPHhHGXy8oaSckEGTudUZncMPRwxs6EC6iP2J3FoJ88F6pBkC5FMvgAE2b6iRyojJ5P2Hk3MvtiiH9xZX9D, 60 STALL to the script's
+  throwaway key). Totals: 22 verified runs (17-20 Dec), 308 STALL minted, 50 burned, supply 258.

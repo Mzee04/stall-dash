@@ -18,7 +18,7 @@ Stall Dash is a 60-second night-market stall game on Solana. Before each shift y
 | 1. Open | Open the link in a fresh browser window. | Today's chalkboard: six ingredient prices labelled "Today's market: VRF draw #yyyymmdd" with an Explorer link, the crowd's top dishes, three customers, and "Stall ready" once your stall is set up on Solana (3.8 s after navigation in our measured load, from Lagos). |
 | 2. Buy | Tap **Suggested basket** (or use - / + on the crates), then **OPEN STALL**. | Stock cost stays within the 100-coin budget. Every tap is an Ephemeral Rollup transaction; the signatures appear in the ticker. |
 | 3. Serve | For 60 seconds: tap the ingredients a ticket shows, then **SERVE**. **BIN** clears a wrong plate; **✕** waves a customer on. | The HUD leads with profit, then stock left, then "On-chain moves: N \| last confirmation N ms \| fees 0" and live ER signatures. |
-| 4. Bell | Wait for the bell. | Revenue, stock cost and profit. Then "+N STALL minted" (or "no shares" for a loss) with the `verify_run` transaction, your token account and your rank on today's board. PENDING: measured time from bell to mint. |
+| 4. Bell | Wait for the bell. | Revenue, stock cost and profit. Then "+N STALL minted" (or "no shares" for a loss) with the `verify_run` transaction, your token account and your rank on today's board. This waits for the run to come back to Solana and be replayed: 23 to 34 s after the bell in our 20 Dec shifts. |
 | 5. Verify | Open **Verify this run**. | Links to the program, the Day and its price rule, the VRF request and callback, the setup and delegation, the settle on the ER, the commit back to Solana, and the verify-and-mint. **Re-check this run on-chain** asks the program to replay the move log (a free simulation) and prints "Replay OK"; **Replay it here** replays it in your browser. |
 | 6. Try to break it | Next shift, before opening, open **Try to break it**. | Four cheats sent for real; each shows the program's refusal and the failed transaction. The run is unchanged. |
 | 7. Your stall | Tap the **Stall Shares** chip. | Balance, lifetime and best profit, shifts, Send, Upgrade stall (burns 50 / 120 / 250 STALL), Explorer links. |
@@ -44,7 +44,7 @@ Score settlement: after the commit, the sponsor sends `verify_run` as a second S
 
 ## Real outside players
 
-PENDING: none yet. The share message is drafted and waiting for approval; this table lists only people who are not us and not our own browsers.
+None yet (20 Dec 2026, 09:45 WAT): the link has not been shared. This table lists only people who are not us and not our own browsers; our own test stalls (nickname `ClaudeTest` and unnamed bot stalls) are left out.
 
 | Nickname | Date | Shifts | Best profit | Feedback (fun 1-5, clear in 5 s, play again) |
 |---|---|---|---|---|
@@ -57,15 +57,19 @@ All on Solana devnet with the devnet-us ER, measured from Lagos. Each row names 
 
 | What | Value | Source |
 |---|---|---|
-| ER move confirmation, live site, desktop | median 293 ms over 144 moves | run HBYPMv23hwQRRX83aDfuE2NDym1RqCgKByKLvyp7psKG, `traces/m2-live-shift-check.log` |
+| ER move confirmation, live site, desktop | median 293 ms over 144 moves (18 Dec); median 1,107 ms over 89 moves (20 Dec, 09:35 WAT) | runs HBYPMv23hwQRRX83aDfuE2NDym1RqCgKByKLvyp7psKG (`traces/m2-live-shift-check.log`) and 5kEyNb1ZYGLjLXGeB3xNcZLExErQL843J4t1b4fxeqRW (bell screen) |
+| ER move confirmation, local build, same devnet ER | median 563 ms over 123 moves (20 Dec, 09:37 WAT) | run FzJj2DW6MQ9sEQhxLAhmYRX9SPsCgB73f2eQ8nQL59WR (bell screen) |
 | ER move confirmation, live site, phone size | median 272 ms over 61 moves | `traces/m2-live-android-shift-check.log` |
 | ER reply, scripted shift | p50 255 to 392 ms, p95 756 to 1,982 ms (3 runs, 104 moves each) | `traces/m1-e2e-run*.log` |
-| Fees paid by the player | 0 SOL: the sponsor pays setup, ER moves carry no fee, and the player's keys hold 0 SOL | PENDING: burner balance check |
+| Fees paid by the player | 0 SOL: both test players hold 0 SOL after shifts, Send and Upgrade; the sponsor is fee payer on Solana and ER moves carry no fee | `traces/m4-send-upgrade-feedback.log` |
+| A shift under the 3-5 coin prices | profit +72 (revenue 171, stock cost 99, 9 served), on the live site and on the local build, 20 Dec | verify_run 3vjAeTqLsuyZenmi88vGnU3H3HfwSBFRezjXRiBh1rpahqk7LjbpB9xDi8kGXwzUYeebkhFRSvzQpmfRf9X3RWBB ("replay of 89 moves matches, profit 72, minted 72 STALL") |
+| Bell to "STALL minted" on screen | 34.0 s (live site), 22.9 s (local build), 20 Dec | page timer; includes settle, commit back to Solana and `verify_run` |
 | Sponsor cost per shift (rent for Stall, Run, log, session token, delegation) | about 0.0094 SOL | sponsor balance 1.9906 to 1.9405 SOL over 5 setups, `docs/decisions.md` |
 | VRF callback after request | 1.1 s (day 20261217) | request 4bvF43nNqF1V3PNNua7a56QBUMsRjTeZrb2AkqwPuWb6MVyDQ99FgsR1NtbpLysQSY5JEeBzmpy5a6wzqUPjK391, callback 2t6thKX264sKQwmsBeqyX4EZNfLgpmco9coF2LQsvGucwCtsvNThcfRSH7vm1192qB9GTxxzHUbojU4N9Zea9LgT |
 | On-chain replay cost | 51,831 compute units for a 144-move log | `check_run` simulation, `docs/decisions.md` (M3) |
-| Shifts verified by replay | PENDING | Board accounts per day |
-| STALL minted | PENDING | `getTokenSupply` on mint FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3 |
+| Shifts verified by replay | 22, every settled run from 17 to 20 Dec (10, 3, 6, 3 by day); every replay matched | Board account of each day, `traces/m4-finish-e2e-run.log` |
+| STALL minted | 308 minted (26 x 4, 72, 72, 60), 50 burned, supply 258 (20 Dec) | `getTokenSupply` on mint FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3 |
+| Scripted end-to-end shift under the 3-5 coin prices | 14 checks passed; profit +60, the committed log replays to the same result | `traces/m4-e2e-run.log` (an earlier attempt stopped on a network connect timeout: `traces/m4-e2e-run1-network-error.log`) |
 | First load to "Stall ready" | 3.8 s (cached assets); HTML first byte 0.54 to 0.63 s | `docs/decisions.md` (M2) |
 | Balance, simulated (not real play) | thoughtful basket: profit p50 54, inside 30-80 on 88.7% of 1,000 simulated days, profitable on all | `scripts/tune-market.ts`, `traces/m4-tune-market.log` |
 
@@ -80,6 +84,16 @@ All on Solana devnet with the devnet-us ER, measured from Lagos. Each row names 
 | Serve after the 60-second bell | 7015 ShiftOver | tried automatically at every bell |
 
 ER transactions open on Explorer with the custom RPC `https://devnet-us.magicblock.app` (the in-app links do this for you). Signatures: `traces/m3-live-try-to-break-it.log`.
+
+## Your stall on devnet (20 Dec, our own test stalls)
+
+| Action | Result on-chain | Transaction |
+|---|---|---|
+| Send 1 STALL to another stall | sender 72 -> 71, recipient 72 -> 73; the sponsor pays the fee | [3uY7Vcab...](https://explorer.solana.com/tx/3uY7Vcab1rUtrdbXyXVL77hnHSPVQ8gY6DAdCCgn8DoaA2zgpsxAVa7HRUQCaYVD3s1UqsmoChScBVAozQtVKLaj?cluster=devnet) |
+| Upgrade stall: Lanterns | 50 STALL burned (71 -> 21), "Upgrade 0 bought: burned 50 STALL", cosmetics bit set | [4MmZZCY5...](https://explorer.solana.com/tx/4MmZZCY5bZWHDGmirSwLRG5Eit9URahVGfSCKskWjCGmbPqRi8PURV54eKxpnaDzPxdhGPfgUU9wcZeFVTVAFS4L?cluster=devnet) |
+| End-of-shift feedback | stored on the player's Stall (fun 3, clear yes, again no: test values) | [28yq3irA...](https://explorer.solana.com/tx/28yq3irAb8kNj2P4gTY8NaphYuE8ATWTF1drX8dzg4TLhsyKGnYSNH6eBQ2PsNhNnLAhQqU8Pk9Qpo8WaYmWWLFJ?cluster=devnet) |
+
+Checked with `npx ts-node -T scripts/check-tx.ts <sig>... --player <pubkey>` (`traces/m4-send-upgrade-feedback.log`). These ran from the local build of the app against the same devnet program and the same `/api/player` code the live site uses.
 
 ## Honest limits
 

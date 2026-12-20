@@ -40,10 +40,11 @@ Judges: [JUDGES.md](JUDGES.md) has the 2-minute path, the rubric map, the MagicB
 |---|---|
 | Program | [8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG](https://explorer.solana.com/address/8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG?cluster=devnet) |
 | STALL mint | [FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3](https://explorer.solana.com/address/FyCNPYxVWNJqXe4Tt6iyjc2sQnLZmbC2bb3ozZViL8m3?cluster=devnet) |
-| A full scripted shift, every signature | [traces/m1-e2e-run3.log](traces/m1-e2e-run3.log) |
+| A full scripted shift, every signature | [traces/m4-e2e-run.log](traces/m4-e2e-run.log) (20 Dec, 3-5 coin prices), [traces/m1-e2e-run3.log](traces/m1-e2e-run3.log) (17 Dec) |
 | VRF request and callback | [request](https://explorer.solana.com/tx/4bvF43nNqF1V3PNNua7a56QBUMsRjTeZrb2AkqwPuWb6MVyDQ99FgsR1NtbpLysQSY5JEeBzmpy5a6wzqUPjK391?cluster=devnet), [callback](https://explorer.solana.com/tx/2t6thKX264sKQwmsBeqyX4EZNfLgpmco9coF2LQsvGucwCtsvNThcfRSH7vm1192qB9GTxxzHUbojU4N9Zea9LgT?cluster=devnet) (day 20261217) |
 | Verify and mint (26 STALL) | [4aUqf8aC...](https://explorer.solana.com/tx/4aUqf8aCn18czzbFp8ZyDFfr2zsFSWDggdu6c5PzvyUTw6z5vFWwX84grPSJoKV2f1h9ewtoUuQsdJ3x3S8oSP7r?cluster=devnet) |
-| Send and Upgrade | PENDING |
+| Send, Upgrade, feedback | [send 1 STALL](https://explorer.solana.com/tx/3uY7Vcab1rUtrdbXyXVL77hnHSPVQ8gY6DAdCCgn8DoaA2zgpsxAVa7HRUQCaYVD3s1UqsmoChScBVAozQtVKLaj?cluster=devnet), [burn 50 for Lanterns](https://explorer.solana.com/tx/4MmZZCY5bZWHDGmirSwLRG5Eit9URahVGfSCKskWjCGmbPqRi8PURV54eKxpnaDzPxdhGPfgUU9wcZeFVTVAFS4L?cluster=devnet), [feedback](https://explorer.solana.com/tx/28yq3irAb8kNj2P4gTY8NaphYuE8ATWTF1drX8dzg4TLhsyKGnYSNH6eBQ2PsNhNnLAhQqU8Pk9Qpo8WaYmWWLFJ?cluster=devnet) ([trace](traces/m4-send-upgrade-feedback.log)) |
+| A shift under the 3-5 coin prices (+72, live site) | [verify_run, 72 STALL minted](https://explorer.solana.com/tx/3vjAeTqLsuyZenmi88vGnU3H3HfwSBFRezjXRiBh1rpahqk7LjbpB9xDi8kGXwzUYeebkhFRSvzQpmfRf9X3RWBB?cluster=devnet), [VRF request](https://explorer.solana.com/tx/gynieXv6fCrKZs3row5p1p5RkZy1b7j6afbB1U7MtYGJRvzpZSqSecWdFj1QfycvfDq6P6pyibYXiy1Ctrj6MqH?cluster=devnet) and [callback](https://explorer.solana.com/tx/VgNBJFbrjmnkLpjk2SAKV5AcYSciNUFByadkaKG2QWCGQ1rBtm7ZM9C8RTHDmHjYDxUo3zLcJJmX5DEtm3ehsHF?cluster=devnet) for day 20261220 |
 | Try to break it | [traces/m3-live-try-to-break-it.log](traces/m3-live-try-to-break-it.log) and the table in [JUDGES.md](JUDGES.md) |
 | Decisions, measurements, upgrades | [docs/decisions.md](docs/decisions.md) |
 
@@ -90,5 +91,6 @@ npx ts-node scripts/settle-run.ts <run> # settle a run whose time is up (anyone 
 npx ts-node scripts/finish-run.ts <run> # verify_run + mint for a settled run (anyone can)
 npx ts-node scripts/check-run.ts <run>  # replay a run's log offline and compare with the chain
 npx ts-node scripts/list-players.ts     # every stall: nickname, shifts, best profit, feedback
+npx ts-node scripts/check-tx.ts <sig>... [--player <key>]  # STALL balance changes and program logs
 npx ts-node -T scripts/tune-market.ts   # price-range balance simulation (1,000 simulated days)
 ```
