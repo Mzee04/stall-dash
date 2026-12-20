@@ -16,8 +16,8 @@ jobs:
     name: Unit tests, consistency, app build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -38,15 +38,17 @@ jobs:
     name: Program build (SBPF v3)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: Swatinem/rust-cache@v2
       - name: Install Solana CLI 3.1.10 (cargo build-sbf)
         run: |
           sh -c "$(curl -sSfL https://release.anza.xyz/v3.1.10/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
-      - name: Build, as anchor build does (SBPF v3)
+      # Anchor 1.2.2 builds with platform tools v1.57 (the first with the SBPF v3 library);
+      # this gives the same bytes as the deployed build.
+      - name: Build, as anchor build does (SBPF v3, platform tools v1.57)
         run: |
-          cargo build-sbf --arch v3 --manifest-path programs/stall-dash/Cargo.toml 2>&1 | tee build.log
+          cargo build-sbf --tools-version v1.57 --arch v3 --manifest-path programs/stall-dash/Cargo.toml 2>&1 | tee build.log
           test "${PIPESTATUS[0]}" -eq 0
       - name: No stack frame overflows, ELF is SBPF v3
         run: |

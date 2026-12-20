@@ -8,8 +8,11 @@
 //   7. serve for 60 s by the ER clock, with moves that must be rejected
 //   8. settle: commit and undelegate; Run and RunLog are back under the program on Solana
 //   9. check the committed state, and replay the move log with shared/game.ts
+//  10. verify_run (same code as /api/finish): on-chain replay, STALL minted to the
+//      player's token account, the run marked verified and on today's board
 // Prints every signature with an Explorer link and the measured ER times.
-// (Mint, verify_run and the leaderboard are M3.)
+import fs from "fs";
+import path from "path";
 import { Keypair, PublicKey, TransactionInstruction } from "@solana/web3.js";
 import { DELEGATION_PROGRAM_ID, GetCommitmentSignature } from "@magicblock-labs/ephemeral-rollups-sdk";
 import { BASE_RPC, ER_RPC, ER_VALIDATOR, baseAddr, baseTx, connections, erTx, loadKeypair, percentile, sleep } from "./lib/env";
@@ -20,6 +23,11 @@ import {
 } from "./lib/stall";
 import * as G from "../shared/game";
 import { ensureDay } from "./lib/day";
+import { FINISH, ataFor, boardPda } from "../shared/chain";
+import { BoardAccount, RunAccount, decodeAccount } from "../shared/codec";
+
+// server/sponsor.ts reads the sponsor key from the environment (kept in this process, never printed).
+process.env.SPONSOR_SECRET_KEY ||= fs.readFileSync(path.join(__dirname, "..", "keys", "sponsor.json"), "utf8");
 
 
 type Sig = { step: string; layer: "base" | "ER"; sig: string };
@@ -281,9 +289,30 @@ async function main() {
   const gaps = moves.slice(1).map((m) => m.dt / 10);
   console.log(`    log time gaps (from ER slots): median ${percentile(gaps, 50)} s, max ${Math.max(...gaps)} s, total ${gaps.reduce((a, b) => a + b, 0).toFixed(1)} s`);
 
+  // 10. verify_run, STALL mint, board ---------------------------------------------
+  const { finishRun } = await import("../server/sponsor");
+  const shares = ataFor(burner.publicKey, mintPda());
+  const balance = async () => Number((await base.getTokenAccountBalance(shares).catch(() => null))?.value.amount ?? 0);
+  const before = await balance();
+  const tVerify = Date.now();
+  const f = await finishRun(run);
+  console.log("");
+  if (f.sig) record("10 verify_run: replay, mint STALL, update Stall and board (base, sponsor sends)", "base", f.sig, `${Date.now() - tVerify} ms`);
+  check(f.status === "verified" && !f.already && !!f.sig, "verify_run accepted: the program's replay of the committed log matches");
+  const minted = (await balance()) - before;
+  check(minted === Math.max(fin.profit, 0), `STALL minted to the player's token account: ${minted} = max(profit ${fin.profit}, 0)`);
+  console.log(`    ${baseAddr(shares)}`);
+  const verified = decodeAccount<RunAccount>("Run", (await base.getAccountInfo(run))!.data);
+  check((verified.finishFlags & FINISH.VERIFIED) !== 0, `Run marked verified${(verified.finishFlags & FINISH.PACE_FLAGGED) ? " (pace flagged: scripted taps)" : ""}`);
+  const board = decodeAccount<BoardAccount>("Board", (await base.getAccountInfo(boardPda(today)))!.data);
+  const onBoard = board.entries.findIndex((e) => e.run.equals(run));
+  check(onBoard >= 0 || board.entries.length === 20,
+    onBoard >= 0 ? `on today's board: rank ${onBoard + 1} of ${board.verifiedRuns} verified runs` : `today's board is full (20) and this run is outside it`);
+  console.log(`    ${baseAddr(boardPda(today))}`);
+
   // Summary --------------------------------------------------------------------
   console.log(`\n## Summary`);
-  console.log(`day ${today} seed: ${source}; profit ${fin.profit} (revenue ${fin.revenue} - stock cost ${fin.stockCost})`);
+  console.log(`day ${today} seed: ${source}; profit ${fin.profit} (revenue ${fin.revenue} - stock cost ${fin.stockCost}); ${minted} STALL minted`);
   console.log(`ER moves accepted: ${times.length}; rejected: ${rejected.length}`);
   console.log(`ER move time, send -> executed reply (this Mac to devnet-us): p50 ${percentile(times, 50)} ms, p95 ${percentile(times, 95)} ms, n=${times.length}`);
   if (resends) console.log(`moves resent after a transport error (no reply from the ER): ${resends}`);
