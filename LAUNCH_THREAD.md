@@ -1,4 +1,4 @@
-# Launch thread (draft for approval, not posted)
+# Launch thread (thread: draft for approval, not posted; player ask: approved)
 
 Draft X thread for after submission. Nothing here has been posted. Every number comes from `JUDGES.md` (measured on devnet);
 fill the `[FILL]` parts before posting. Each post is under 280 characters (checked by script).
@@ -44,7 +44,7 @@ Code and judges' guide: https://github.com/Mzee04/stall-dash
 
 ---
 
-## Player ask (draft, not sent)
+## Player ask (approved by Toyyib, 20 Dec 2026 10:29 WAT; Toyyib sends it, Claude does not)
 
 For the MagicBlock Telegram Builders group, the MagicBlock co-working space, Solana Gaming Discord, Superteam Discord, X
 and friends:
