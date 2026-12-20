@@ -1,0 +1,39 @@
+1
+00:00:00,000 --> 00:00:05,000
+Buy cheap, sell fast. Stock your night-market stall at today's prices,
+serve the rush for 60 seconds, and keep your profit as Stall Shares you own.
+
+2
+00:00:05,000 --> 00:00:20,000
+No wallet, no install.
+Today's prices come from a MagicBlock VRF draw.
+
+3
+00:00:20,000 --> 00:00:35,000
+Every tap is a free transaction
+on a MagicBlock Ephemeral Rollup.
+
+4
+00:00:35,000 --> 00:01:05,000
+60 seconds. Each move is checked by the program
+and signed by a session key.
+
+5
+00:01:05,000 --> 00:01:20,000
+At the bell the program replays your whole shift
+and mints your profit as STALL.
+
+6
+00:01:20,000 --> 00:01:35,000
+Stall Shares are an SPL token you own:
+send them, or burn them for stall upgrades.
+
+7
+00:01:35,000 --> 00:01:50,000
+Try to cheat: the program refuses,
+and you can see the failed transaction.
+
+8
+00:01:50,000 --> 00:02:00,000
+Stall Dash. Buy cheap. Serve fast. Keep the profit.
+stall-dash.vercel.app
