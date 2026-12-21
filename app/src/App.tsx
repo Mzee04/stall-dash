@@ -416,8 +416,11 @@ function Bell() {
         </tbody>
       </table>
       <p className="bell-stats">
-        Served {r.served} · waved on {r.skipped} · binned {r.binned} · {r.moves} moves on-chain
-        {p50 !== undefined && ` · median confirmation ${p50} ms`}
+        <span className="bell-stat">Served {r.served}</span>{" · "}
+        <span className="bell-stat">waved on {r.skipped}</span>{" · "}
+        <span className="bell-stat">binned {r.binned}</span>{" · "}
+        <span className="bell-stat">{r.moves} moves on-chain</span>
+        {p50 !== undefined && <>{" · "}<span className="bell-stat">median confirmation {p50} ms</span></>}
       </p>
       <Minted />
       <button className="open-btn" onClick={() => void shift.again()}>Next shift</button>
