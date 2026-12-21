@@ -12,7 +12,7 @@ Stall Dash is a 60-second night-market stall game on Solana: buy stock at today'
 
 No wallet, no install: https://stall-dash.vercel.app
 
-[FILL: video link]
+https://youtu.be/wCV_TBSt6a4
 
 **2/**
 Every day one MagicBlock VRF draw sets the market: six ingredient prices, what the crowd wants, and who is in the queue.

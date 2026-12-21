@@ -17,7 +17,7 @@ Stall Dash is a 60-second night-market stall game on Solana. Before each shift y
 Categories (up to 3): pick from the form's list; the gaming category first.
 Project website: https://stall-dash.vercel.app
 GitHub repo: https://github.com/Mzee04/stall-dash
-Pitch & Demo (video): PENDING: unlisted YouTube link after recording
+Pitch & Demo (video): https://youtu.be/wCV_TBSt6a4
 Explorer link (integration proof): https://explorer.solana.com/address/8B11cJYsu7RdsNGkhiYSoht4WYgc6UYYF9KMEaMrQaEG?cluster=devnet
 
 == Optional: on-chain addresses (activity boost: delegations and VRF requests count) ==

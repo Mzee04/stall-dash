@@ -15,6 +15,8 @@ Stall Dash is a 60-second night-market stall game on Solana. Before each shift y
 
 **https://stall-dash.vercel.app** on Solana devnet, in any browser, phone or desktop.
 
+**Demo video (2 min):** https://youtu.be/wCV_TBSt6a4
+
 1. Read today's chalkboard: six ingredient prices drawn by MagicBlock VRF, and what the crowd wants.
 2. Buy stock (or tap **Suggested basket**) within the 100-coin budget, then **OPEN STALL**.
 3. Serve for 60 seconds: tap a ticket's ingredients, then **SERVE**. Every tap is a real Ephemeral Rollup transaction.
@@ -57,7 +59,7 @@ Judges: [JUDGES.md](JUDGES.md) has the 2-minute path, the rubric map, the MagicB
 - **M5** done: submission pack ([SUBMISSION.txt](SUBMISSION.txt), CI, [traces/e2e-run.md](traces/e2e-run.md),
   cover in [docs/cover](docs/cover), video plan in [docs/VIDEO.md](docs/VIDEO.md)), plus UX polish (provisional bell
   progress, basket margin preview, 44 px mobile touch targets, yesterday's board fallback, and optional serve chimes).
-  Only the recorded demo video link remains to drop into `SUBMISSION.txt` before final submit.
+  Demo video recorded and linked (https://youtu.be/wCV_TBSt6a4); ready for submission.
 
 Local: `npm run dev:api` (sponsor key from `keys/`) and `npm run dev`. Tests: `npm test` (Rust unit tests, codec check
 against Anchor's coder, consistency check, typecheck, production build); `npx ts-node scripts/e2e.ts` plays one real
