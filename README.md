@@ -54,8 +54,10 @@ Judges: [JUDGES.md](JUDGES.md) has the 2-minute path, the rubric map, the MagicB
 - **M0-M3** done: program, ER moves with session keys, VRF day market, web app with a sponsor, live deploy, on-chain
   replay, STALL mint, daily board, Your stall, Verify panel, Try to break it.
 - **M4** done: wider price gap (3-5 coins from 20 Dec), end-of-shift feedback, Send and Upgrade checked on-chain.
-- **M5** (in progress): submission pack ([SUBMISSION.txt](SUBMISSION.txt), CI, [traces/e2e-run.md](traces/e2e-run.md),
-  cover in [docs/cover](docs/cover), video plan in [docs/VIDEO.md](docs/VIDEO.md)). Open: outside players, the demo video.
+- **M5** done: submission pack ([SUBMISSION.txt](SUBMISSION.txt), CI, [traces/e2e-run.md](traces/e2e-run.md),
+  cover in [docs/cover](docs/cover), video plan in [docs/VIDEO.md](docs/VIDEO.md)), plus UX polish (provisional bell
+  progress, basket margin preview, 44 px mobile touch targets, yesterday's board fallback, and optional serve chimes).
+  Only the recorded demo video link remains to drop into `SUBMISSION.txt` before final submit.
 
 Local: `npm run dev:api` (sponsor key from `keys/`) and `npm run dev`. Tests: `npm test` (Rust unit tests, codec check
 against Anchor's coder, consistency check, typecheck, production build); `npx ts-node scripts/e2e.ts` plays one real

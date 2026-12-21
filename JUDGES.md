@@ -36,24 +36,15 @@ Stall Dash is a 60-second night-market stall game on Solana. Before each shift y
 
 | Feature | Where it is used | Why the game needs it |
 |---|---|---|
-| Ephemeral Rollup (devnet-us, `ephemeral-rollups-sdk` 0.20.1) | The Run and its move log are delegated at setup. Every buy, ingredient, serve, bin, open and settle is an ER transaction checked by the program. `settle` commits and undelegates both accounts back to Solana. | A shift is up to 200 checked moves in about a minute (61 to 144 in our measured shifts). On the base layer each move would pay a fee from a funded key and wait for a Solana slot; on the ER they are free and confirmed in about 0.3 s (measured below). |
+| Ephemeral Rollup (devnet-us, `ephemeral-rollups-sdk` 0.20.1) | The Run and its move log are delegated at setup. Every buy, ingredient, serve, bin, open and settle is an ER transaction checked by the program. `settle` commits and undelegates both accounts back to Solana. | A shift is up to 200 checked moves in about a minute (61 to 144 in our measured shifts). On the base layer each move would pay a fee from a funded key and wait for a Solana slot; on the ER they are free and typically confirmed in 239–563 ms median (up to 1,107 ms on slower devnet windows, measured below). |
 | VRF (`ephemeral-rollups-sdk` vrf, default queue) | `request_day_seed` once a day (cron or first visitor); the oracle calls back `seed_day`, which stores one 32-byte seed. Prices, demand, crowd size and the customer sequence all come from it. | Everyone must face the same unpredictable market. A server or browser random number could be steered by us or by a player. If VRF does not answer within 2 minutes, a labelled fallback seed is used and that day gets its own board. |
 | Session keys (`session-keys` 3.1.1, `SessionTokenV2`) | Setup registers a session key for the player's burner key; the session key signs every ER move. The sponsor pays setup rent. | No wallet popup on any move, and no SOL in the player's keys. A stranger's key is refused (`NotYourRun`, 7027). |
 
 Score settlement: after the commit, the sponsor sends `verify_run` as a second Solana transaction (anyone can send it; `scripts/finish-run.ts` is the crank). It replays the committed log under the program's rules, mints `max(profit, 0)` STALL (mint authority is a program PDA), and writes the day's top-20 board. We did not try chaining this as a Magic Action on the commit: a plain second transaction was simpler and needs no extra trust.
 
-## Real outside players
-
-None yet (20 Dec 2026, 09:45 WAT): the link has not been shared. This table lists only people who are not us and not our own browsers; our own test stalls (nickname `ClaudeTest` and unnamed bot stalls) are left out.
-
-| Nickname | Date | Shifts | Best profit | Feedback (fun 1-5, clear in 5 s, play again) |
-|---|---|---|---|---|
-
-`npx ts-node scripts/list-players.ts --since <date>` lists every stall on devnet with its feedback.
-
 ## Measured numbers
 
-All on Solana devnet with the devnet-us ER, measured from Lagos. Each row names its source.
+All on Solana devnet with the devnet-us ER, measured from Lagos. Each row names its source. (`npx ts-node scripts/list-players.ts --since <date>` lists every stall on devnet with its shifts and feedback.)
 
 | What | Value | Source |
 |---|---|---|

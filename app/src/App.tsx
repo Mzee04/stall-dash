@@ -4,6 +4,7 @@ import {
   COSMETICS, NICKNAME_RE, PROGRAM_ID, ataFor, baseAddrUrl, baseTxUrl, boardPda, dayPda, erTxUrl, mintPda,
 } from "../../shared/chain";
 import { ER_RPC, Shift, type Attempt } from "./shift";
+import { isMuted, setMuted } from "./sound";
 
 const ICON = ["🍜", "🌶️", "🍢", "🍵", "🍚", "🥬"];
 const DISH_ICON = ["🍵", "🍚", "🍜", "🍢", "🌶️", "🏮"];
@@ -31,6 +32,12 @@ export function App() {
   }, []);
 
   const [stallOpen, setStallOpen] = useState(false);
+  const [muted, setMutedState] = useState(() => isMuted());
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    setMutedState(next);
+  };
   const rush = ["open", "closing", "settling"].includes(shift.stage) && shift.st?.phase === "open";
   const cos = shift.stall?.cosmetics ?? 0;
   return (
@@ -38,9 +45,21 @@ export function App() {
       <Lanterns />
       <header className="top">
         <span className="brand">Stall Dash</span>
-        <button className="chip" title="Your stall: profit you keep as an SPL token" aria-expanded={stallOpen} disabled={rush} onClick={() => setStallOpen(!stallOpen)}>
-          Stall Shares: {shift.shares ?? 0} {stallOpen ? "▴" : "▾"}
-        </button>
+        <div className="top-right">
+          <button
+            type="button"
+            className="mute-btn"
+            aria-label={muted ? "Unmute sound effects" : "Mute sound effects"}
+            aria-pressed={muted}
+            title={muted ? "Sound muted — tap to unmute" : "Sound on — tap to mute"}
+            onClick={toggleMute}
+          >
+            {muted ? "🔇" : "🔊"}
+          </button>
+          <button className="chip" title="Your stall: profit you keep as an SPL token" aria-expanded={stallOpen} disabled={rush} onClick={() => setStallOpen(!stallOpen)}>
+            Stall Shares: {shift.shares ?? 0} {stallOpen ? "▴" : "▾"}
+          </button>
+        </div>
       </header>
       {stallOpen && !rush && <YourStall onClose={() => setStallOpen(false)} />}
       {shift.stage === "error" ? <ErrorCard /> : shift.stage === "done" ? <Bell /> : rush ? <Rush /> : <Buying />}
@@ -83,10 +102,12 @@ function Buying() {
               <span className="crate-icon">{ICON[i]}</span>
               <span className="crate-name">{name}</span>
             </div>
-            <div className="crate-count">{st ? st.basket[i] : 0}</div>
+            <div className="crate-mid">
+              <span className="crate-count">{st ? st.basket[i] : 0}</span>
+              <span className="crate-price">{st ? `${st.prices[i]}c` : "…"}</span>
+            </div>
             <div className="crate-buttons">
               <button aria-label={`Return one ${name}`} disabled={!ready || !st?.basket[i]} onClick={() => shift.tap(G.Op.BuyDown, i)}>−</button>
-              <span className="crate-price">{st ? `${st.prices[i]}c` : "…"}</span>
               <button aria-label={`Buy one ${name}`} disabled={!ready || !st || st.stockCost + st.prices[i] > G.BUDGET || st.basket[i] >= G.MAX_UNITS} onClick={() => shift.tap(G.Op.BuyUp, i)}>+</button>
             </div>
           </div>
@@ -173,13 +194,20 @@ function DemandBoard() {
 function Ticket({ dish, slot }: { dish?: number; slot?: number }) {
   const st = shift.st;
   const live = slot !== undefined;
+  const fx = live && shift.serveFx && shift.serveFx.slot === slot && Date.now() - shift.serveFx.id < 850 ? shift.serveFx : undefined;
   if (dish === undefined || dish === G.EMPTY_SLOT) {
-    return <div className="ticket empty">{live ? "No one waiting" : "…"}</div>;
+    return (
+      <div className="ticket empty">
+        {fx && <span key={fx.id} className="serve-pop">+{fx.amount}c</span>}
+        {live ? "No one waiting" : "…"}
+      </div>
+    );
   }
   const need = G.recipeIngredients(dish);
   const match = live && st?.plate === G.RECIPES[dish];
   return (
-    <div className={`ticket ${match ? "match" : ""}`}>
+    <div className={`ticket ${match ? "match" : ""} ${fx ? "served-flash" : ""}`}>
+      {fx && <span key={fx.id} className="serve-pop">+{fx.amount}c</span>}
       <div className="ticket-head">
         <span>{DISH_ICON[dish]} {G.DISHES[dish]}</span>
         <span className="ticket-price">{G.MENU_PRICES[dish]}c</span>
@@ -201,8 +229,41 @@ function Ticket({ dish, slot }: { dish?: number; slot?: number }) {
   );
 }
 
+/** Pure client-side estimate of how many dishes and net margin the current
+ *  basket can produce against today's loaded ingredient prices and demand. */
+function estimateBasket(basket: number[], prices: number[], demand: number[]) {
+  const stock = [...basket];
+  const cost = basket.reduce((s, u, i) => s + u * prices[i], 0);
+  // Rank dishes by demand-weighted profit so the preview reflects today's crowd.
+  const order = [0, 1, 2, 3, 4, 5].sort((a, b) => {
+    const costA = G.recipeIngredients(a).reduce((s, i) => s + prices[i], 0);
+    const costB = G.recipeIngredients(b).reduce((s, i) => s + prices[i], 0);
+    const scoreA = (G.MENU_PRICES[a] - costA) * demand[a];
+    const scoreB = (G.MENU_PRICES[b] - costB) * demand[b];
+    return scoreB - scoreA || (G.MENU_PRICES[b] - costB) - (G.MENU_PRICES[a] - costA);
+  });
+  let dishes = 0;
+  let revenue = 0;
+  for (let guard = 0; guard < 120; guard++) {
+    let made = false;
+    for (const d of order) {
+      const req = G.recipeIngredients(d);
+      if (req.every((i) => stock[i] > 0)) {
+        for (const i of req) stock[i]--;
+        dishes++;
+        revenue += G.MENU_PRICES[d];
+        made = true;
+      }
+    }
+    if (!made) break;
+  }
+  return { dishes, revenue, profit: revenue - cost };
+}
+
 function Budget() {
-  const cost = shift.st?.stockCost ?? 0;
+  const st = shift.st;
+  const cost = st?.stockCost ?? 0;
+  const est = st && cost > 0 ? estimateBasket(st.basket, st.prices, st.demand) : undefined;
   return (
     <section className="budget">
       <div className="budget-line">
@@ -211,6 +272,22 @@ function Budget() {
         <span>Left <b>{G.BUDGET - cost}</b></span>
       </div>
       <div className="bar"><div style={{ width: `${cost}%` }} /></div>
+      <div className="basket-preview">
+        {est ? (
+          est.dishes > 0 ? (
+            <>
+              Est. basket potential: <b>~{est.dishes} {est.dishes === 1 ? "dish" : "dishes"}</b> · {est.revenue}c rev ·{" "}
+              <b className={est.profit >= 0 ? "pos" : "neg"}>
+                {est.profit >= 0 ? "+" : "−"}{Math.abs(est.profit)}c net
+              </b>
+            </>
+          ) : (
+            <span className="muted">Est. basket potential: 0 complete dishes yet (pair ingredients to match a ticket)</span>
+          )
+        ) : (
+          <span className="muted">Buy ingredients or tap Suggested basket to preview estimated margin</span>
+        )}
+      </div>
     </section>
   );
 }
@@ -274,7 +351,26 @@ function Rush() {
           </button>
         ))}
       </section>
-      {closing && <p className="status"><span className="spinner" /> {shift.status}</p>}
+      {closing && (
+        <section className="settle-progress" aria-live="polite">
+          <div className="provisional">
+            Provisional profit:{" "}
+            <b className={profit >= 0 ? "pos" : "neg"}>
+              {profit >= 0 ? "+" : "−"}{Math.abs(profit)}c
+            </b>{" "}
+            <span className="provisional-tag">
+              ({profit > 0 ? `est. +${profit} STALL · awaiting Solana verify` : "no STALL on a loss · awaiting verify"})
+            </span>
+          </div>
+          <ol className="settle-steps">
+            <li className="done">✓ Shift completed</li>
+            <li className={shift.stage === "settling" ? "active" : "pending"}>
+              {shift.stage === "settling" ? <span className="spinner" /> : "○"} Committing move log to Solana…
+            </li>
+            <li className="pending">○ Verifying profit &amp; minting STALL</li>
+          </ol>
+        </section>
+      )}
     </main>
   );
 }
@@ -355,7 +451,25 @@ function Minted() {
       </p>
     );
   }
-  if (!f) return <p className="status"><span className="spinner" /> The program is replaying your shift and minting your Stall Shares…</p>;
+  if (!f) {
+    const prov = Math.max(shift.results?.profit ?? 0, 0);
+    return (
+      <section className="settle-progress" aria-live="polite">
+        <div className="provisional">
+          {prov > 0 ? (
+            <>Provisional reward: <b className="pos">+{prov} STALL</b> <span className="provisional-tag">(unverified until Solana confirms)</span></>
+          ) : (
+            <>Provisional reward: <b>0 STALL</b> <span className="provisional-tag">(awaiting on-chain verification)</span></>
+          )}
+        </div>
+        <ol className="settle-steps">
+          <li className="done">✓ Move log committed to Solana</li>
+          <li className="active"><span className="spinner" /> Verifying profit on-chain…</li>
+          <li className="pending">○ Minting STALL shares</li>
+        </ol>
+      </section>
+    );
+  }
   const mint = mintPda();
   return (
     <section className="minted">
@@ -469,6 +583,11 @@ function Board({ highlight }: { highlight?: string }) {
   if (!b || b.entries.length === 0) return <p className="muted small">No verified shifts on today's board yet.</p>;
   return (
     <>
+      {shift.boardFallbackDay && (
+        <p className="board-note">
+          No verified shifts on today's board yet — showing yesterday's board ({fmtDay(shift.boardFallbackDay)}).
+        </p>
+      )}
       {b.seedSource === 2 && <p className="banner">Fallback-seed day: this board is kept apart from VRF days.</p>}
       <ol className="board">
         {shift.boardRows.slice(0, 10).map((e, i) => (

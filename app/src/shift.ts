@@ -29,6 +29,7 @@ import { tokenAmount } from "../../shared/token";
 import { ErSender } from "../../shared/er";
 import { setupMessage } from "../../shared/session";
 import { burnerKey, rememberSessionExpiry, rotateSession, saveRun, savedRun, sessionKey } from "./keys";
+import { playBellSound, playServeSound } from "./sound";
 
 export const BASE_RPC: string = import.meta.env.VITE_BASE_RPC || BASE_RPC_DEFAULT;
 export const ER_RPC: string = import.meta.env.VITE_ER_RPC || ER_RPC_DEFAULT;
@@ -159,6 +160,8 @@ export class Shift {
   finishError?: string;
   board?: BoardAccount;
   boardRows: BoardRow[] = [];
+  boardFallbackDay?: number;
+  serveFx?: { slot: number; amount: number; id: number };
   stall?: StallAccount;
   attempts: Record<string, Attempt> = {};
   recheck?: { busy?: boolean; ok?: boolean; line?: string };
@@ -448,8 +451,14 @@ export class Shift {
       return this.say(`That's the ${G.MAX_MOVES}-move limit for one shift. The bell rings at 60 s.`);
     }
     const seq = this.st.moves;
+    const servedDish = op === G.Op.Serve ? this.st.slots[arg] : undefined;
     const err = G.applyMove(this.st, op, arg, true);
     if (err) return this.say(friendly(err));
+    if (op === G.Op.Serve && servedDish !== undefined && servedDish !== G.EMPTY_SLOT) {
+      const amount = G.MENU_PRICES[servedDish];
+      this.serveFx = { slot: arg, amount, id: Date.now() };
+      playServeSound(amount);
+    }
     this.moves.push({ seq, op, arg, status: "queued", tries: 0 });
     if (op === G.Op.Open) {
       this.stage = "open";
@@ -744,6 +753,7 @@ export class Shift {
     if (this.closing) return;
     this.closing = true;
     this.stage = "closing";
+    playBellSound();
     this.status = "Time! Closing the stall…";
     this.emit();
     // Let moves already on their way land, then settle once the ER clock has passed 60 s.
@@ -830,8 +840,18 @@ export class Shift {
 
   async loadBoard(day = this.dayId) {
     try {
-      const b = await this.fetchBase<BoardAccount>("Board", boardPda(day));
+      let b = await this.fetchBase<BoardAccount>("Board", boardPda(day));
+      let fallbackDay: number | undefined;
+      if (!b || b.entries.length === 0) {
+        const prev = prevDay(day);
+        const yb = await this.fetchBase<BoardAccount>("Board", boardPda(prev));
+        if (yb && yb.entries.length > 0) {
+          b = yb;
+          fallbackDay = prev;
+        }
+      }
       this.board = b ?? undefined;
+      this.boardFallbackDay = fallbackDay;
       const entries = b?.entries ?? [];
       const stalls = entries.length ? await this.base.getMultipleAccountsInfo(entries.map((e) => stallPda(e.player))) : [];
       this.boardRows = entries.map((e, i) => {
